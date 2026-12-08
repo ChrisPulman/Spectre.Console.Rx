@@ -23,7 +23,9 @@ using CP.BuildTools;
 ////    FetchDepth = 0,
 ////    ImportSecrets = new[] { nameof(NuGetApiKey) },
 ////    InvokedTargets = new[] { nameof(Compile), nameof(Deploy) })]
-partial class Build : NukeBuild
+namespace SpectreConsoleRx.Build;
+
+sealed partial class Build : NukeBuild
 {
     public static int Main() => Execute<Build>(x => x.Compile);
 
@@ -59,7 +61,7 @@ partial class Build : NukeBuild
         .DependsOn(Restore, Print)
         .Executes(() => DotNetBuild(s => s
                 .SetProjectFile(Solution)
-                .SetConfiguration(Configuration)
+                .SetConfiguration(Configuration.ToString())
                 .EnableNoRestore()));
 
     Target Pack => _ => _
@@ -77,7 +79,7 @@ partial class Build : NukeBuild
             }
 
             DotNetPack(settings => settings
-                .SetConfiguration(Configuration)
+                .SetConfiguration(Configuration.ToString())
                 .SetVersion(NerdbankVersioning.NuGetPackageVersion)
                 .SetOutputDirectory(PackagesDirectory)
                 .CombineWith(packableProjects, (packSettings, project) =>

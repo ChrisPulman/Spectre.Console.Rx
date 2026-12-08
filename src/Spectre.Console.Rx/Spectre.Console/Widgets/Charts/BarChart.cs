@@ -75,9 +75,9 @@ public sealed class BarChart : Renderable, IHasCulture
         grid.AddColumn(new GridColumn().PadLeft(0));
         grid.Width = width;
 
-        if (!string.IsNullOrWhiteSpace(Label))
+        if (Label is { } label && !string.IsNullOrWhiteSpace(label))
         {
-            grid.AddRow(Text.Empty, new Markup(Label).Justify(LabelAlignment));
+            grid.AddRow(Text.Empty, new Markup(label).Justify(LabelAlignment));
         }
 
         foreach (var item in Data)

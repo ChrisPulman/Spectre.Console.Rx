@@ -1,4 +1,4 @@
-#if NETSTANDARD2_0
+#if NETFRAMEWORK
 namespace Spectre.Console.Rx;
 
 internal static class CancellationTokenHelpers

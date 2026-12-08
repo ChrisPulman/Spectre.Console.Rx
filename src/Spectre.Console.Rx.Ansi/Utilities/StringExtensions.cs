@@ -21,7 +21,7 @@ public static class StringExtensions
 
     internal static string ReplaceExact(this string text, string oldValue, string? newValue)
     {
-#if NETSTANDARD2_0
+#if NETFRAMEWORK
         return text.Replace(oldValue, newValue);
 #else
         return text.Replace(oldValue, newValue, StringComparison.Ordinal);
@@ -30,7 +30,7 @@ public static class StringExtensions
 
     internal static bool ContainsExact(this string text, string value)
     {
-#if NETSTANDARD2_0
+#if NETFRAMEWORK
         return text.Contains(value);
 #else
         return text.Contains(value, StringComparison.Ordinal);
@@ -38,7 +38,7 @@ public static class StringExtensions
     }
 
 
-#if NETSTANDARD2_0
+#if NETFRAMEWORK
     internal static bool Contains(this string target, string value, System.StringComparison comparisonType)
     {
         return target.IndexOf(value, comparisonType) != -1;

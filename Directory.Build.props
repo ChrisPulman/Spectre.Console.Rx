@@ -1,5 +1,6 @@
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
+    <SpectreConsoleTargetFrameworks>net47;net471;net472;net48;net481;net10.0;net11.0</SpectreConsoleTargetFrameworks>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Authors>Chris Pulman</Authors>
     <Description>Reactive extensions for Spectre.Console.</Description>
@@ -9,12 +10,11 @@
     <LangVersion>preview</LangVersion>
     <Configuration>$(TargetFramework)</Configuration>
     <Company>ChrisPulman</Company>
-    <NoWarn>CS1591;IDE0190;IDE1006;RCS1198;SA1010</NoWarn>
+    <NoWarn>CS1591;IDE0190;IDE1006;RCS1198</NoWarn>
     <Nullable>enable</Nullable>
     <PackageIcon>logo.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>Compatability with Net 8 / 9 / 10 and netstandard2.0</PackageReleaseNotes>
-    <PackageTags>spectre;console;rx;reactive;extensions;observable;LINQ;net;netstandard</PackageTags>
+    <PackageTags>spectre;console;rx;reactive;extensions;observable;LINQ;net</PackageTags>
     <EnableNETAnalyzers>True</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
     <PackageProjectUrl>https://github.com/ChrisPulman/Spectre.Console.Rx</PackageProjectUrl>
@@ -34,7 +34,7 @@
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
   </PropertyGroup>
   <ItemGroup Condition="'$(IsTestProject)' != 'true'">
-    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.401" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
   </ItemGroup>
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)images\logo.png" Pack="true" PackagePath="\" />
@@ -44,8 +44,9 @@
   
   <ItemGroup Condition="'$(DisableRepoAnalyzers)' != 'true'">
     <!--<Compile Update="**\*.cs" DependentUpon="I%(Filename).cs" />-->
-    <PackageReference Include="stylecop.analyzers" Version="1.2.0-beta.556" PrivateAssets="all" />
-    <PackageReference Include="Roslynator.Analyzers" Version="5.0.1" PrivateAssets="All" />
-    <AdditionalFiles Include="$(MSBuildThisFileDirectory)stylecop.json" Link="stylecop.json" />
+    <PackageReference Include="Roslynator.Analyzers" PrivateAssets="All" />
+    <PackageReference Include="StyleSharp.Analyzers" PrivateAssets="All" />
+    <PackageReference Include="PerformanceSharp.Analyzers" PrivateAssets="All" />
+    <PackageReference Include="SecuritySharp.Analyzers" PrivateAssets="All" />
   </ItemGroup>
 </Project>

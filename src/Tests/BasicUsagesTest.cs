@@ -1,49 +1,50 @@
-﻿// Copyright (c) Chris Pulman. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
 
 namespace Tests;
 
-/// <summary>
-/// BasicUsagesTest.
-/// </summary>
+/// <summary>Tests for basic console rendering examples.</summary>
 public class BasicUsagesTest
 {
-    private static readonly List<Student> _students = StudentsGenerator.GenerateStudents();
+    /// <summary>The width used for rendering snapshots.</summary>
+    private const int ConsoleWidth = 100;
 
-    /// <summary>
-    /// Whens the format character is escaped then render text with square brackets.
-    /// </summary>
+    /// <summary>The height used for rendering snapshots.</summary>
+    private const int ConsoleHeight = 25;
+
+    /// <summary>The sample students used by rendering tests.</summary>
+    private static readonly List<Student> Students = StudentsGenerator.GenerateStudents();
+
+    /// <summary>Whens the format character is escaped then render text with square brackets.</summary>
+    /// <returns>The asynchronous test task.</returns>
     [Test]
-    public void WhenFormatCharacterIsEscaped_ThenRenderTextWithSquareBrackets()
+    public async Task WhenFormatCharacterIsEscaped_ThenRenderTextWithSquareBrackets()
     {
-        var console = new TestConsole();
-        console.Markup($"[[{_students[3].FirstName}]][blue][[{_students[3].Hostel}]][/]");
-        console.Output.ShouldBe("[Sabrina][George]");
+        using var console = new TestConsole();
+        console.Markup($"[[{Students[3].FirstName}]][blue][[{Students[3].Hostel}]][/]");
+        await Assert.That(console.Output).IsEqualTo("[Sabrina][George]");
     }
 
-    /// <summary>
-    /// Whens the json data is passed then render beautified students data json.
-    /// </summary>
+    /// <summary>Whens the json data is passed then render beautified students data json.</summary>
     /// <returns>A Task.</returns>
     [Test]
-    public Task WhenJsonDataIsPassed_ThenRenderBeautifiedStudentsDataJson()
+    public async Task WhenJsonDataIsPassed_ThenRenderBeautifiedStudentsDataJson()
     {
-        var console = new TestConsole().Size(new Size(100, 25));
+        var console = new TestConsole().Size(new(ConsoleWidth, ConsoleHeight));
         console.Write(SpectreConsoleBasicUsages.BeautifyStudentsDataJson());
 
-        return Verify(console.Output);
+        await Verify(console.Output);
     }
 
-    /// <summary>
-    /// Whens a calendar is created then pretty print calendar.
-    /// </summary>
+    /// <summary>Whens a calendar is created then pretty print calendar.</summary>
     /// <returns>A Task.</returns>
     [Test]
-    public Task WhenACalendarIsCreated_ThenPrettyPrintCalendar()
+    public async Task WhenACalendarIsCreated_ThenPrettyPrintCalendar()
     {
-        var console = new TestConsole();
+        using var console = new TestConsole();
         console.Write(SpectreConsoleBasicUsages.PrettyPrintCalendar());
 
-        return Verify(console.Output);
+        await Verify(console.Output);
     }
 }

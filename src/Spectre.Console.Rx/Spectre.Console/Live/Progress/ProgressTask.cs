@@ -207,13 +207,13 @@ public sealed class ProgressTask : IProgress<double>
 
             if (description != null)
             {
-                description = description?.RemoveNewLines()?.Trim();
-                if (string.IsNullOrWhiteSpace(description))
+                var trimmedDescription = description.RemoveNewLines().Trim();
+                if (trimmedDescription.Length == 0)
                 {
                     throw new InvalidOperationException("Task name cannot be empty.");
                 }
 
-                _description = description;
+                _description = trimmedDescription;
             }
 
             if (maxValue != null)

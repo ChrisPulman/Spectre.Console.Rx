@@ -1,28 +1,45 @@
-// Copyright (c) Chris Pulman. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
 
-using System.Reactive.Linq;
 using ReactiveUIConsoleExample.ViewModels;
 using Spectre.Console.Rx;
 using Spectre.Console.Rx.ReactiveUI;
 
 namespace ReactiveUIConsoleExample.Views;
 
-/// <summary>
-/// Console login view using Spectre.Console and ReactiveUI, fully reactive.
-/// </summary>
+/// <summary>Console login view using Spectre.Console and ReactiveUI, fully reactive.</summary>
 public sealed class LoginView : ReactiveConsoleView<LoginViewModel>
 {
+    /// <summary>The animation delay in milliseconds.</summary>
+    private const int AnimationDelay100 = 100;
+
+    /// <summary>The animation delay in milliseconds.</summary>
+    private const int AnimationDelay80 = 80;
+
+    /// <summary>The animation delay in milliseconds.</summary>
+    private const int AnimationDelay60 = 60;
+
+    /// <summary>The animation delay in milliseconds.</summary>
+    private const int AnimationDelay40 = 40;
+
+    /// <summary>The number of credential fields.</summary>
+    private const int FieldCount = 2;
+
+    /// <summary>The result of entering login credentials.</summary>
     private enum LoginResult
     {
-        Cancel,
-        Exit,
-        Submit
+        /// <summary>Input was canceled.</summary>
+        Cancel = 0,
+
+        /// <summary>The application should exit.</summary>
+        Exit = 1,
+
+        /// <summary>The credentials should be submitted.</summary>
+        Submit = 2,
     }
 
-    /// <summary>
-    /// Render the login view and handle user input reactively.
-    /// </summary>
+    /// <summary>Render the login view and handle user input reactively.</summary>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>A task that completes when the view finishes rendering.</returns>
     public override async Task RenderAsync(CancellationToken ct = default)
@@ -36,27 +53,22 @@ public sealed class LoginView : ReactiveConsoleView<LoginViewModel>
         using var exitCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
 
         // State
-        var user = ViewModel.UserName;
-        var pass = ViewModel.Password;
-        var focusIndex = 0; // 0 = user, 1 = pass
+        var state = (User: ViewModel.UserName, Pass: ViewModel.Password, Focus: 0);
         var done = false;
         var result = LoginResult.Cancel;
-
-        static string Mask(string s) => new('*', s.Length);
-        string FocusLabel(string label, int row) => row == focusIndex ? $"[yellow]{label}[/]" : label;
 
         await RenderAsync(
             table,
             async ctx =>
             {
                 // Initial build (animated)
-                ctx
-                    .Update(100, () => table.AddColumn("Field"))
-                    .Update(80, () => table.AddColumn("Value"))
-                    .Update(60, () => table.AddRow(new Markup(FocusLabel("User", 0)), new Markup(user)))
-                    .Update(60, () => table.AddRow(new Markup(FocusLabel("Pass", 1)), new Markup(Mask(pass))))
-                    .Update(40, () => table.AddRow(Text.Empty, Text.Empty))
-                    .Update(40, () => table.AddRow(new Markup(string.Empty), new Markup("[grey]Enter submit - Tab switch - Esc cancel[/]")));
+                _ = ctx
+                    .Update(AnimationDelay100, () => table.AddColumn("Field"))
+                    .Update(AnimationDelay80, () => table.AddColumn("Value"))
+                    .Update(AnimationDelay60, () => table.AddRow(new Markup(FocusLabel("User", 0, state.Focus)), new Markup(state.User)))
+                    .Update(AnimationDelay60, () => table.AddRow(new Markup(FocusLabel("Pass", 1, state.Focus)), new Markup(Mask(state.Pass))))
+                    .Update(AnimationDelay40, () => table.AddRow(Text.Empty, Text.Empty))
+                    .Update(AnimationDelay40, () => table.AddRow(new Markup(string.Empty), new Markup("[grey]Enter submit - Tab switch - Esc cancel[/]")));
 
                 var completion = new TaskCompletionSource<LoginResult>(TaskCreationOptions.RunContinuationsAsynchronously);
                 void Complete(LoginResult value)
@@ -67,91 +79,13 @@ public sealed class LoginView : ReactiveConsoleView<LoginViewModel>
                     }
 
                     done = true;
-                    completion.TrySetResult(value);
+                    _ = completion.TrySetResult(value);
                     exitCts.Cancel();
                 }
 
-                using var cancellation = exitCts.Token.Register(() => completion.TrySetResult(LoginResult.Cancel));
+                await using var cancellation = exitCts.Token.UnsafeRegister(static state => ((TaskCompletionSource<LoginResult>)state!).TrySetResult(LoginResult.Cancel), completion);
                 using var keySubscription = ReadKeys(exitCts.Token).Subscribe(
-                    key =>
-                    {
-                        if (done)
-                        {
-                            return;
-                        }
-
-                        if (key.Key == ConsoleKey.Escape)
-                        {
-                            Complete(LoginResult.Exit);
-                            return;
-                        }
-
-                        if (key.Key == ConsoleKey.Tab)
-                        {
-                            focusIndex = (focusIndex + 1) % 2;
-                            table.Rows.Update(0, 0, new Markup(FocusLabel("User", 0)));
-                            table.Rows.Update(1, 0, new Markup(FocusLabel("Pass", 1)));
-                            ctx.Refresh();
-                            return;
-                        }
-
-                        if (key.Key == ConsoleKey.Enter)
-                        {
-                            if (focusIndex == 0)
-                            {
-                                focusIndex = 1;
-                                table.Rows.Update(0, 0, new Markup(FocusLabel("User", 0)));
-                                table.Rows.Update(1, 0, new Markup(FocusLabel("Pass", 1)));
-                                ctx.Refresh();
-                                return;
-                            }
-
-                            if (!string.IsNullOrWhiteSpace(user) && !string.IsNullOrWhiteSpace(pass))
-                            {
-                                Complete(LoginResult.Submit);
-                            }
-
-                            return;
-                        }
-
-                        if (key.Key == ConsoleKey.Backspace)
-                        {
-                            if (focusIndex == 0 && user.Length > 0)
-                            {
-                                user = user.Substring(0, user.Length - 1);
-                                ViewModel.UserName = user;
-                                table.Rows.Update(0, 1, new Markup(user));
-                            }
-                            else if (focusIndex == 1 && pass.Length > 0)
-                            {
-                                pass = pass.Substring(0, pass.Length - 1);
-                                ViewModel.Password = pass;
-                                table.Rows.Update(1, 1, new Markup(Mask(pass)));
-                            }
-
-                            ctx.Refresh();
-                            return;
-                        }
-
-                        var ch = key.KeyChar;
-                        if (!char.IsControl(ch))
-                        {
-                            if (focusIndex == 0)
-                            {
-                                user += ch;
-                                ViewModel.UserName = user;
-                                table.Rows.Update(0, 1, new Markup(user));
-                            }
-                            else
-                            {
-                                pass += ch;
-                                ViewModel.Password = pass;
-                                table.Rows.Update(1, 1, new Markup(Mask(pass)));
-                            }
-
-                            ctx.Refresh();
-                        }
-                    },
+                    key => HandleKey(key, ViewModel, table, ctx, ref state, done, Complete),
                     _ => completion.TrySetResult(LoginResult.Cancel),
                     () => completion.TrySetResult(LoginResult.Cancel));
 
@@ -163,11 +97,139 @@ public sealed class LoginView : ReactiveConsoleView<LoginViewModel>
         switch (result)
         {
             case LoginResult.Exit:
+            {
                 ViewModel.HostScreen.Router.NavigationStack.Clear();
                 break;
+            }
+
             case LoginResult.Submit when !ct.IsCancellationRequested:
-                await ViewModel.SubmitAsync(user, pass).ConfigureAwait(false);
+            {
+                await ViewModel.SubmitAsync(state.User, state.Pass).ConfigureAwait(false);
+                break;
+            }
+
+            default:
                 break;
         }
     }
+
+    /// <summary>Handles a key received by the login form.</summary>
+    /// <param name="key">The received key.</param>
+    /// <param name="viewModel">The login view model.</param>
+    /// <param name="table">The rendered table.</param>
+    /// <param name="ctx">The live display context.</param>
+    /// <param name="state">The current credential input state.</param>
+    /// <param name="done">Whether input has completed.</param>
+    /// <param name="complete">Completes the input session.</param>
+    private static void HandleKey(
+        ConsoleKeyInfo key,
+        LoginViewModel viewModel,
+        Table table,
+        LiveDisplayContext ctx,
+        ref (string User, string Pass, int Focus) state,
+        bool done,
+        Action<LoginResult> complete)
+    {
+        if (done)
+        {
+            return;
+        }
+
+        if (key.Key == ConsoleKey.Escape)
+        {
+            complete(LoginResult.Exit);
+            return;
+        }
+
+        if (key.Key == ConsoleKey.Tab)
+        {
+            state.Focus = (state.Focus + 1) % FieldCount;
+            table.Rows.Update(0, 0, new Markup(FocusLabel("User", 0, state.Focus)));
+            table.Rows.Update(1, 0, new Markup(FocusLabel("Pass", 1, state.Focus)));
+            ctx.Refresh();
+            return;
+        }
+
+        if (key.Key == ConsoleKey.Enter)
+        {
+            if (state.Focus == 0)
+            {
+                state.Focus = 1;
+                table.Rows.Update(0, 0, new Markup(FocusLabel("User", 0, state.Focus)));
+                table.Rows.Update(1, 0, new Markup(FocusLabel("Pass", 1, state.Focus)));
+                ctx.Refresh();
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(state.User) && !string.IsNullOrWhiteSpace(state.Pass))
+            {
+                complete(LoginResult.Submit);
+            }
+
+            return;
+        }
+
+        EditCredentials(key, viewModel, table, ctx, ref state);
+    }
+
+    /// <summary>Edits the focused credential field.</summary>
+    /// <param name="key">The received key.</param>
+    /// <param name="viewModel">The login view model.</param>
+    /// <param name="table">The rendered table.</param>
+    /// <param name="ctx">The live display context.</param>
+    /// <param name="state">The current credential input state.</param>
+    private static void EditCredentials(ConsoleKeyInfo key, LoginViewModel viewModel, Table table, LiveDisplayContext ctx, ref (string User, string Pass, int Focus) state)
+    {
+        if (key.Key == ConsoleKey.Backspace)
+        {
+            if (state.Focus == 0 && state.User.Length > 0)
+            {
+                state.User = state.User.Substring(0, state.User.Length - 1);
+                viewModel.UserName = state.User;
+                table.Rows.Update(0, 1, new Markup(state.User));
+            }
+            else if (state.Focus == 1 && state.Pass.Length > 0)
+            {
+                state.Pass = state.Pass.Substring(0, state.Pass.Length - 1);
+                viewModel.Password = state.Pass;
+                table.Rows.Update(1, 1, new Markup(Mask(state.Pass)));
+            }
+
+            ctx.Refresh();
+            return;
+        }
+
+        var ch = key.KeyChar;
+        if (char.IsControl(ch))
+        {
+            return;
+        }
+
+        if (state.Focus == 0)
+        {
+            state.User += ch;
+            viewModel.UserName = state.User;
+            table.Rows.Update(0, 1, new Markup(state.User));
+        }
+        else
+        {
+            state.Pass += ch;
+            viewModel.Password = state.Pass;
+            table.Rows.Update(1, 1, new Markup(Mask(state.Pass)));
+        }
+
+        ctx.Refresh();
+    }
+
+    /// <summary>Masks password characters.</summary>
+    /// <param name="value">The password value.</param>
+    /// <returns>The masked password.</returns>
+    private static string Mask(string value) => new('*', value.Length);
+
+    /// <summary>Highlights the focused credential field.</summary>
+    /// <param name="label">The field label.</param>
+    /// <param name="row">The field row.</param>
+    /// <param name="focusIndex">The focused row.</param>
+    /// <returns>The highlighted label.</returns>
+    private static string FocusLabel(string label, int row, int focusIndex) => row == focusIndex ? $"[yellow]{label}[/]" : label;
 }

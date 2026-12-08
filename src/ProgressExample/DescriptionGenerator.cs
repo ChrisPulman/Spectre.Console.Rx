@@ -1,41 +1,38 @@
-// Copyright (c) Chris Pulman. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
 
-using System;
 using System.Collections.Generic;
+
+using System.Security.Cryptography;
 
 namespace Progress;
 
-/// <summary>
-/// DescriptionGenerator.
-/// </summary>
+/// <summary>Generates random task descriptions.</summary>
 public static class DescriptionGenerator
 {
-    private static readonly string[] _verbs = new[] { "Downloading", "Rerouting", "Retriculating", "Collapsing", "Folding", "Solving", "Colliding", "Measuring" };
-    private static readonly string[] _nouns = new[] { "internet", "splines", "space", "capacitators", "quarks", "algorithms", "data structures", "spacetime" };
+    /// <summary>The maximum attempts to generate a unique description.</summary>
+    private const int MaximumGenerationAttempts = 25;
 
-    private static readonly Random _random;
-    private static readonly HashSet<string> _used;
+    /// <summary>The task action words.</summary>
+    private static readonly string[] Verbs = ["Downloading", "Rerouting", "Retriculating", "Collapsing", "Folding", "Solving", "Colliding", "Measuring"];
 
-    static DescriptionGenerator()
-    {
-        _random = new Random(DateTime.Now.Millisecond);
-        _used = new HashSet<string>();
-    }
+    /// <summary>The task subject words.</summary>
+    private static readonly string[] Nouns = ["internet", "splines", "space", "capacitators", "quarks", "algorithms", "data structures", "spacetime"];
 
-    /// <summary>
-    /// Tries the generate.
-    /// </summary>
+    /// <summary>The descriptions already assigned to tasks.</summary>
+    private static readonly HashSet<string> Used = new();
+
+    /// <summary>Tries the generate.</summary>
     /// <param name="name">The name.</param>
     /// <returns>A bool.</returns>
     public static bool TryGenerate(out string name)
     {
-        for (var iterations = 0; iterations < 25; iterations++)
+        for (var iterations = 0; iterations < MaximumGenerationAttempts; iterations++)
         {
             name = Generate();
-            if (!_used.Contains(name))
+            if (Used.Add(name))
             {
-                _used.Add(name);
                 return true;
             }
         }
@@ -44,12 +41,8 @@ public static class DescriptionGenerator
         return false;
     }
 
-    /// <summary>
-    /// Generates this instance.
-    /// </summary>
+    /// <summary>Generates this instance.</summary>
     /// <returns>A string.</returns>
     public static string Generate() =>
-        _verbs[_random.Next(0, _verbs.Length)]
-        + " "
-        + _nouns[_random.Next(0, _nouns.Length)];
+        $"{Verbs[RandomNumberGenerator.GetInt32(Verbs.Length)]} {Nouns[RandomNumberGenerator.GetInt32(Nouns.Length)]}";
 }

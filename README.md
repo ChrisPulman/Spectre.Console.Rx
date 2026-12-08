@@ -16,12 +16,12 @@ libraries, examples, benchmarks, source generators, and TUnit tests.
 
 | Project | Target frameworks | Purpose |
 | --- | --- | --- |
-| `Spectre.Console.Rx` | `netstandard2.0`, `net8.0`, `net9.0`, `net10.0` | Core reactive console API and Spectre.Console-compatible renderables, prompts, live display, status, progress, markup, tables, layouts, widgets, colors, and scheduler. |
-| `Spectre.Console.Rx.Ansi` | `netstandard2.0`, `net8.0`, `net9.0`, `net10.0` | ANSI writer, ANSI capabilities, color systems, markup parsing, styles, links, escape helpers, and generated color data. |
-| `Spectre.Console.Rx.Json` | `netstandard2.0`, `net8.0`, `net9.0`, `net10.0` | Render JSON as styled Spectre.Console renderables and parse JSON into a small syntax tree. |
-| `Spectre.Console.Rx.ImageSharp` | `net8.0`, `net9.0`, `net10.0` | Render image files, streams, and byte buffers in the console using ImageSharp. |
-| `Spectre.Console.Rx.ReactiveUI` | `net8.0`, `net9.0`, `net10.0` | Configure ReactiveUI for console apps and build routable live console views. |
-| `Spectre.Console.Rx.Testing` | `netstandard2.0`, `net8.0`, `net9.0`, `net10.0` | Test console, fake input, console capabilities, output capture, and assertion helpers. |
+| `Spectre.Console.Rx` | `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0`, `net11.0` | Core reactive console API and Spectre.Console-compatible renderables, prompts, live display, status, progress, markup, tables, layouts, widgets, colors, and scheduler. |
+| `Spectre.Console.Rx.Ansi` | `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0`, `net11.0` | ANSI writer, ANSI capabilities, color systems, markup parsing, styles, links, escape helpers, and generated color data. |
+| `Spectre.Console.Rx.Json` | `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0`, `net11.0` | Render JSON as styled Spectre.Console renderables and parse JSON into a small syntax tree. |
+| `Spectre.Console.Rx.Image` | `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0`, `net11.0` | Render image files, streams, and byte buffers in the console using Magick.NET. |
+| `Spectre.Console.Rx.ReactiveUI` | `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0`, `net11.0` | Configure ReactiveUI for console apps and build routable live console views. |
+| `Spectre.Console.Rx.Testing` | `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0`, `net11.0` | Test console, fake input, console capabilities, output capture, and assertion helpers. |
 | `Spectre.Console.Rx.SourceGenerator` | `netstandard2.0` | Build-time source generator used by the solution for generated console data such as colors, spinners, and emoji. |
 
 ## Installation
@@ -36,7 +36,7 @@ Add optional packages only when needed.
 
 ```bash
 dotnet add package Spectre.Console.Rx.Json
-dotnet add package Spectre.Console.Rx.ImageSharp
+dotnet add package Spectre.Console.Rx.Image
 dotnet add package Spectre.Console.Rx.ReactiveUI
 dotnet add package Spectre.Console.Rx.Testing
 ```
@@ -399,7 +399,7 @@ scheduler and provides base types for routable console applications.
 ### `WithSpectreConsoleRx`
 
 ```csharp
-using ReactiveUI.Builder;
+using ReactiveUI.Reactive.Builder;
 using Spectre.Console.Rx.ReactiveUI;
 
 RxAppBuilder
@@ -449,8 +449,8 @@ Base view for ReactiveUI console screens backed by a live display.
 ```csharp
 using System.Reactive;
 using System.Reactive.Linq;
-using ReactiveUI;
-using ReactiveUI.Builder;
+using ReactiveUI.Reactive;
+using ReactiveUI.Reactive.Builder;
 using Spectre.Console.Rx;
 using Spectre.Console.Rx.ReactiveUI;
 
@@ -525,7 +525,7 @@ var json = """
 {
   "name": "Spectre.Console.Rx",
   "reactive": true,
-  "targets": ["net8.0", "net9.0", "net10.0"]
+  "targets": ["net47", "net471", "net472", "net48", "net481", "net10.0", "net11.0"]
 }
 """;
 
@@ -605,20 +605,23 @@ visitor are implementation details. Applications normally use `JsonText` for
 rendering and provide a custom `IJsonParser` only when they need to replace the
 default parsing behavior.
 
-## API Reference: Spectre.Console.Rx.ImageSharp
+## API Reference: Spectre.Console.Rx.Image
 
-`Spectre.Console.Rx.ImageSharp` renders images through the same renderable
-pipeline as tables, panels, and canvas output.
+`Spectre.Console.Rx.Image` renders images through the same renderable pipeline as
+tables, panels, and canvas output. It replaces the `Spectre.Console.Rx.ImageSharp`
+package. Dispose each `CanvasImage` when finished to release the native image.
+Magick.NET supplies native binaries for
+[Windows x86, x64, and Arm64, Linux x64 and Arm64, and macOS Arm64](https://www.nuget.org/packages/Magick.NET-Q8-AnyCPU/15.1.2).
 
 ```csharp
-using SixLabors.ImageSharp.Processing;
+using ImageMagick;
 using Spectre.Console.Rx;
 
-AnsiConsole.Write(
-    new CanvasImage("logo.png")
-        .MaxWidth(80)
-        .BicubicResampler()
-        .Mutate(ctx => ctx.Grayscale()));
+using var image = new CanvasImage("logo.png")
+    .MaxWidth(80)
+    .BicubicResampler()
+    .Mutate(bitmap => bitmap.Grayscale(PixelIntensityMethod.Rec709Luma));
+AnsiConsole.Write(image);
 ```
 
 ### `CanvasImage`
@@ -630,9 +633,8 @@ AnsiConsole.Write(
 | `CanvasImage(Stream data)` | Loads an image from a stream. |
 | `Width` | Source image width. |
 | `Height` | Source image height. |
-| `MaxWidth` | Maximum render width in console cells. |
-| `PixelWidth` | Obsolete compatibility property. Not used by current rendering. |
-| `Resampler` | Optional ImageSharp resampler used when scaling. Defaults to bicubic. |
+| `MaxWidth` | Maximum image width in pixels before applying the available console width. |
+| `Resampler` | Optional Magick.NET `FilterType` used when scaling. Defaults to Catmull–Rom bicubic. |
 
 ### `CanvasImageExtensions`
 
@@ -640,11 +642,10 @@ AnsiConsole.Write(
 | --- | --- |
 | `MaxWidth(int? maxWidth)` | Sets maximum render width. |
 | `NoMaxWidth()` | Clears maximum render width. |
-| `PixelWidth(int width)` | Obsolete compatibility extension. |
-| `Mutate(Action<IImageProcessingContext> action)` | Mutates the underlying ImageSharp image. |
-| `BicubicResampler()` | Uses `KnownResamplers.Bicubic`. |
-| `BilinearResampler()` | Uses `KnownResamplers.Triangle`. |
-| `NearestNeighborResampler()` | Uses `KnownResamplers.NearestNeighbor`. |
+| `Mutate(Action<IMagickImage<byte>> action)` | Mutates the underlying Magick.NET image. |
+| `BicubicResampler()` | Uses `FilterType.Catrom`. |
+| `BilinearResampler()` | Uses `FilterType.Triangle`. |
+| `NearestNeighborResampler()` | Uses `FilterType.Point`. |
 
 ## API Reference: Spectre.Console.Rx.Ansi
 

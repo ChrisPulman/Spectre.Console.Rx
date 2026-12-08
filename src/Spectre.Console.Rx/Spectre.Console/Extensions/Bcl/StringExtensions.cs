@@ -34,6 +34,7 @@ public static class StringExtensions
         return text;
     }
 
+    [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(text))]
     internal static string? RemoveNewLines(this string? text) => text?.ReplaceExact("\r\n", string.Empty)
             ?.ReplaceExact("\n", string.Empty);
 
@@ -119,7 +120,7 @@ public static class StringExtensions
 
     internal static string ReplaceExact(this string text, string oldValue, string? newValue)
     {
-#if NETSTANDARD2_0
+#if NETFRAMEWORK
         return text.Replace(oldValue, newValue);
 #else
         return text.Replace(oldValue, newValue, StringComparison.Ordinal);
@@ -128,7 +129,7 @@ public static class StringExtensions
 
     internal static bool ContainsExact(this string text, string value)
     {
-#if NETSTANDARD2_0
+#if NETFRAMEWORK
         return text.Contains(value);
 #else
         return text.Contains(value, StringComparison.Ordinal);
@@ -136,7 +137,7 @@ public static class StringExtensions
     }
 
 
-#if NETSTANDARD2_0
+#if NETFRAMEWORK
     internal static bool Contains(this string target, string value, System.StringComparison comparisonType) => target.IndexOf(value, comparisonType) != -1;
 #endif
 

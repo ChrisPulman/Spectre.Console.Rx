@@ -128,7 +128,7 @@ public sealed class AnsiMarkup(AnsiWriter writer)
     /// <returns>The provided text without markup.</returns>
     public static string Remove(string? markup)
     {
-        if (string.IsNullOrWhiteSpace(markup))
+        if (markup is null || string.IsNullOrWhiteSpace(markup))
         {
             return string.Empty;
         }

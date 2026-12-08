@@ -1,28 +1,15 @@
-using System.Text.RegularExpressions;
-
 namespace Spectre.Console.Rx;
 
-internal static class AnsiDetector
+internal static partial class AnsiDetector
 {
-    private static readonly Regex[] _regexes =
+    private static readonly string[] _termPrefixes =
     [
-        new("^xterm"), // xterm, PuTTY, Mintty
-        new("^rxvt"), // RXVT
-        new("^eterm"), // Eterm
-        new("^screen"), // GNU screen, tmux
-        new("tmux"), // tmux
-        new("^vt100"), // DEC VT series
-        new("^vt102"), // DEC VT series
-        new("^vt220"), // DEC VT series
-        new("^vt320"), // DEC VT series
-        new("ansi"), // ANSI
-        new("scoansi"), // SCO ANSI
-        new("cygwin"), // Cygwin, MinGW
-        new("linux"), // Linux console
-        new("konsole"), // Konsole
-        new("bvterm"), // Bitvise SSH Client
-        new("^st-256color"), // Suckless Simple Terminal, st
-        new("alacritty") // Alacritty
+        "xterm", "rxvt", "eterm", "screen", "vt100", "vt102", "vt220", "vt320", "st-256color",
+    ];
+
+    private static readonly string[] _termFragments =
+    [
+        "tmux", "ansi", "cygwin", "linux", "konsole", "bvterm", "alacritty",
     ];
 
     public static (bool Ansi, bool Legacy) Detect(TextWriter buffer, AnsiSupport ansi) => Detect(
@@ -94,7 +81,8 @@ internal static class AnsiDetector
         var term = Environment.GetEnvironmentVariable("TERM");
         if (!string.IsNullOrWhiteSpace(term))
         {
-            if (_regexes.Any(regex => regex.IsMatch(term)))
+            if (_termPrefixes.Any(prefix => term.StartsWith(prefix, StringComparison.Ordinal)) ||
+                _termFragments.Any(fragment => term.Contains(fragment)))
             {
                 return (true, false);
             }
@@ -103,31 +91,36 @@ internal static class AnsiDetector
         return (false, true);
     }
 
-    private static class Windows
+    private static partial class Windows
     {
-        [SuppressMessage("StyleCop.CSharp.NamingRules", "SA1310:Field names should not contain underscore")]
-        private const int STD_OUTPUT_HANDLE = -11;
+        private const int StdOutputHandle = -11;
+        private const int StdErrorHandle = -12;
+        private const uint EnableVirtualTerminalProcessing = 0x0004;
+        private const uint DisableNewlineAutoReturn = 0x0008;
 
-        [SuppressMessage("StyleCop.CSharp.NamingRules", "SA1310:Field names should not contain underscore")]
-        private const int STD_ERROR_HANDLE = -12;
-
-        [SuppressMessage("StyleCop.CSharp.NamingRules", "SA1310:Field names should not contain underscore")]
-        private const uint ENABLE_VIRTUAL_TERMINAL_PROCESSING = 0x0004;
-
-        [SuppressMessage("StyleCop.CSharp.NamingRules", "SA1310:Field names should not contain underscore")]
-        private const uint DISABLE_NEWLINE_AUTO_RETURN = 0x0008;
-
+#if NETFRAMEWORK
         [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetConsoleMode(IntPtr hConsoleHandle, out uint lpMode);
 
         [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern IntPtr GetStdHandle(int nStdHandle);
+#else
+        [LibraryImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static partial bool GetConsoleMode(IntPtr hConsoleHandle, out uint lpMode);
 
-        [DllImport("kernel32.dll")]
-        public static extern uint GetLastError();
+        [LibraryImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static partial bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
+
+        [LibraryImport("kernel32.dll", SetLastError = true)]
+        private static partial IntPtr GetStdHandle(int nStdHandle);
+#endif
 
         public static bool SupportsAnsi(bool upgrade, bool stdError, out bool isLegacy)
         {
@@ -135,7 +128,7 @@ internal static class AnsiDetector
 
             try
             {
-                var @out = GetStdHandle(stdError ? STD_ERROR_HANDLE : STD_OUTPUT_HANDLE);
+                var @out = GetStdHandle(stdError ? StdErrorHandle : StdOutputHandle);
                 if (!GetConsoleMode(@out, out var mode))
                 {
                     // Could not get console mode, try TERM (set in cygwin, WSL-Shell).
@@ -145,7 +138,7 @@ internal static class AnsiDetector
                     return ansiFromTerm;
                 }
 
-                if ((mode & ENABLE_VIRTUAL_TERMINAL_PROCESSING) == 0)
+                if ((mode & EnableVirtualTerminalProcessing) == 0)
                 {
                     isLegacy = true;
 
@@ -155,7 +148,7 @@ internal static class AnsiDetector
                     }
 
                     // Try enable ANSI support.
-                    mode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING | DISABLE_NEWLINE_AUTO_RETURN;
+                    mode |= EnableVirtualTerminalProcessing | DisableNewlineAutoReturn;
                     if (!SetConsoleMode(@out, mode))
                     {
                         // Enabling failed.

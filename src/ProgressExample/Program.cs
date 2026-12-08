@@ -1,85 +1,91 @@
-// Copyright (c) Chris Pulman. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
 
 using System;
 using System.Collections.Generic;
 using System.Reactive;
 using System.Reactive.Linq;
+using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Threading;
 using Spectre.Console.Rx;
 
 namespace Progress;
 
-/// <summary>
-/// Program.
-/// </summary>
+/// <summary>Demonstrates reactive progress updates.</summary>
 public static class Program
 {
-    /// <summary>
-    /// Defines the entry point of the application.
-    /// </summary>
+    /// <summary>The minimum task increment.</summary>
+    private const int MinimumTaskIncrement = 2;
+
+    /// <summary>The exclusive maximum task increment.</summary>
+    private const int MaximumTaskIncrement = 10;
+
+    /// <summary>The random resolution.</summary>
+    private const double RandomResolution = 1_000_000D;
+
+    /// <summary>The random sample count.</summary>
+    private const int RandomSampleCount = 1_000_000;
+
+    /// <summary>The log message probability.</summary>
+    private const double LogMessageProbability = 0.1;
+
+    /// <summary>The progress interval milliseconds.</summary>
+    private const int ProgressIntervalMilliseconds = 100;
+
+    /// <summary>The warp progress increment.</summary>
+    private const int WarpProgressIncrement = 12;
+
+    /// <summary>The task count.</summary>
+    private const int TaskCount = 5;
+
+    /// <summary>Defines the entry point of the application.</summary>
+    /// <exception cref="InvalidOperationException">Thrown when <c>error is not null</c>.</exception>
     public static void Main()
     {
         AnsiConsole.MarkupLine("[yellow]Initializing warp drive[/]...");
         using var completed = new ManualResetEventSlim(false);
         Exception? error = null;
-
-        // Show progress
-        using var subscription = AnsiConsoleRx.Progress(p =>
+        using var subscription = AnsiConsoleRx.Progress(static p =>
             p.AutoClear(false)
-            .Columns(new ProgressColumn[]
-            {
-                    new TaskDescriptionColumn(),    // Task description
-                    new ProgressBarColumn(),        // Progress bar
-                    new PercentageColumn(),         // Percentage
-                    new RemainingTimeColumn(),      // Remaining time
-                    new SpinnerColumn(),            // Spinner
-            }))
+            .Columns(new TaskDescriptionColumn(), new ProgressBarColumn(), new PercentageColumn(), new RemainingTimeColumn(), new SpinnerColumn()))
             .ObserveOn(AnsiConsoleRx.Scheduler)
             .SelectMany(ctx =>
             {
-                var random = new Random(DateTime.Now.Millisecond);
-
-                // Create some tasks
-                var tasks = CreateTasks(ctx, random);
+                var tasks = CreateTasks(ctx);
                 var warpTask = ctx.AddTask("Going to warp", autoStart: false).IsIndeterminate();
 
                 var primaryTasks = Observable
-                    .Interval(TimeSpan.FromMilliseconds(100), AnsiConsoleRx.Scheduler)
+                    .Interval(TimeSpan.FromMilliseconds(ProgressIntervalMilliseconds), AnsiConsoleRx.Scheduler)
                     .Do(_ =>
                     {
-                        // Increment progress
-                        foreach (var (task, increment) in tasks)
-                        {
-                            task.Increment(random.NextDouble() * increment);
-                        }
+                        IncrementTasks(tasks);
 
-                        // Write some random things to the terminal
-                        if (random.NextDouble() < 0.1)
+                        if ((RandomNumberGenerator.GetInt32(RandomSampleCount) / RandomResolution) < LogMessageProbability)
                         {
                             WriteLogMessage();
                         }
                     })
                     .TakeWhile(_ => !ctx.IsFinished)
-                    .Select(_ => Unit.Default)
+                    .Select(static _ => Unit.Default)
                     .IgnoreElements();
 
                 var warpTaskProgress = Observable
                     .Defer(() =>
                     {
-                        // Now start the "warp" task
                         warpTask.StartTask();
-                        warpTask.IsIndeterminate(false);
+                        _ = warpTask.IsIndeterminate(false);
 
                         return Observable
-                            .Interval(TimeSpan.FromMilliseconds(100), AnsiConsoleRx.Scheduler)
-                            .Do(_ => warpTask.Increment(12 * random.NextDouble()))
+                            .Interval(TimeSpan.FromMilliseconds(ProgressIntervalMilliseconds), AnsiConsoleRx.Scheduler)
+                            .Do(_ => warpTask.Increment(WarpProgressIncrement * (RandomNumberGenerator.GetInt32(RandomSampleCount) / RandomResolution)))
                             .TakeWhile(_ => !warpTask.IsFinished)
-                            .Select(_ => Unit.Default)
+                            .Select(static _ => Unit.Default)
                             .IgnoreElements();
                     });
 
-                var done = Observable.Start(() => WriteLogMessage("[green]Done![/]"), AnsiConsoleRx.Scheduler);
+                var done = Observable.Start(static () => WriteLogMessage("[green]Done![/]"), AnsiConsoleRx.Scheduler);
 
                 return primaryTasks
                     .Concat(warpTaskProgress)
@@ -87,7 +93,7 @@ public static class Program
                     .Finally(ctx.Complete);
             })
             .Subscribe(
-                _ => { },
+                static _ => { },
                 ex =>
                 {
                     error = ex;
@@ -103,27 +109,41 @@ public static class Program
         }
     }
 
-    private static List<(ProgressTask Task, int Delay)> CreateTasks(ProgressContext context, Random random)
+    /// <summary>Advances each primary task by a random fraction of its increment.</summary>
+    /// <param name="tasks">The tasks and maximum increments.</param>
+    private static void IncrementTasks(List<(ProgressTask Task, int Delay)> tasks)
+    {
+        foreach (var (task, increment) in tasks)
+        {
+            task.Increment((RandomNumberGenerator.GetInt32(RandomSampleCount) / RandomResolution) * increment);
+        }
+    }
+
+    /// <summary>Creates the primary progress tasks.</summary>
+    /// <param name="context">The active progress context.</param>
+    /// <returns>The tasks with their increments.</returns>
+    private static List<(ProgressTask Task, int Delay)> CreateTasks(ProgressContext context)
     {
         var tasks = new List<(ProgressTask, int)>();
-        while (tasks.Count < 5)
+        while (tasks.Count < TaskCount)
         {
             if (DescriptionGenerator.TryGenerate(out var name))
             {
-                tasks.Add((context.AddTask(name), random.Next(2, 10)));
+                tasks.Add((context.AddTask(name), RandomNumberGenerator.GetInt32(MinimumTaskIncrement, MaximumTaskIncrement)));
             }
         }
 
         return tasks;
     }
 
+    /// <summary>Writes a generated log message.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void WriteLogMessage() => AnsiConsole.MarkupLine(
-            "[grey]LOG:[/] " +
-            DescriptionGenerator.Generate() +
-            "[grey]...[/]");
+            $"[grey]LOG:[/] {DescriptionGenerator.Generate()}[grey]...[/]");
 
+    /// <summary>Writes a log message.</summary>
+    /// <param name="message">The message to write.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void WriteLogMessage(string message) => AnsiConsole.MarkupLine(
-            "[grey]LOG:[/] " +
-            message +
-            "[grey]...[/]");
+            $"[grey]LOG:[/] {message}[grey]...[/]");
 }

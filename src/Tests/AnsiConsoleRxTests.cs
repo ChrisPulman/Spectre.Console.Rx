@@ -1,16 +1,16 @@
-// Copyright (c) Chris Pulman. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
 
 namespace Tests;
 
-/// <summary>
-/// Tests for the reactive console entry points.
-/// </summary>
+/// <summary>Tests for the reactive console entry points.</summary>
 public class AnsiConsoleRxTests
 {
-    /// <summary>
-    /// Verifies that a progress observable can be completed explicitly.
-    /// </summary>
+    /// <summary>The maximum wait for test work to complete.</summary>
+    private const int CompletionTimeoutSeconds = 5;
+
+    /// <summary>Verifies that a progress observable can be completed explicitly.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [Test]
     public async Task WhenProgressContextIsCompleted_ThenObservableCompletes()
@@ -33,9 +33,9 @@ public class AnsiConsoleRxTests
                     completed.SetException,
                     completed.SetResult);
 
-            await completed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await completed.Task.WaitAsync(TimeSpan.FromSeconds(CompletionTimeoutSeconds));
 
-            seenContext.ShouldBeTrue();
+            await Assert.That(seenContext).IsTrue();
         }
         finally
         {
@@ -43,9 +43,7 @@ public class AnsiConsoleRxTests
         }
     }
 
-    /// <summary>
-    /// Verifies that status contexts complete when marked finished.
-    /// </summary>
+    /// <summary>Verifies that status contexts complete when marked finished.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [Test]
     public async Task WhenStatusContextIsCompleted_ThenObservableCompletes()
@@ -68,9 +66,9 @@ public class AnsiConsoleRxTests
                     completed.SetException,
                     completed.SetResult);
 
-            await completed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await completed.Task.WaitAsync(TimeSpan.FromSeconds(CompletionTimeoutSeconds));
 
-            seenContext.ShouldBeTrue();
+            await Assert.That(seenContext).IsTrue();
         }
         finally
         {
@@ -78,9 +76,7 @@ public class AnsiConsoleRxTests
         }
     }
 
-    /// <summary>
-    /// Verifies that live display contexts complete when marked finished.
-    /// </summary>
+    /// <summary>Verifies that live display contexts complete when marked finished.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [Test]
     public async Task WhenLiveContextIsCompleted_ThenObservableCompletes()
@@ -103,9 +99,9 @@ public class AnsiConsoleRxTests
                     completed.SetException,
                     completed.SetResult);
 
-            await completed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await completed.Task.WaitAsync(TimeSpan.FromSeconds(CompletionTimeoutSeconds));
 
-            seenContext.ShouldBeTrue();
+            await Assert.That(seenContext).IsTrue();
         }
         finally
         {

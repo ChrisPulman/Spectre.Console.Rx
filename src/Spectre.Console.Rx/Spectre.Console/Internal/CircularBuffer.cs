@@ -2,18 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 // As this file is copied from dotnet/aspire we don't want to style it in our format to make diffing easier in the future
-#pragma warning disable SA1512 // Single-line comments should not be followed by blank line
-#pragma warning disable SA1513 // Closing brace should be followed by blank line
-#pragma warning disable SA1515 // Single-line comment should be preceded by blank line
-#pragma warning disable SA1028 // Code should not contain trailing whitespace
-#pragma warning disable SA1401 // Field should be private
-#pragma warning disable SA1503 // Braces should not be omitted
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
-#pragma warning disable SA1507 // Code should not contain multiple blank lines in a row
-#pragma warning disable SA1618 // Generic type parameters should be documented
-#pragma warning disable SA1623 // Property summary documentation should match accessors
-#pragma warning disable SA1600 // Elements should be documented
-#pragma warning disable SA1128 // Put constructor initializers on their own line
 #pragma warning disable RCS1079 // Implement the functionality instead of throwing new NotImplementedException
 #pragma warning disable IDE0005 // Using directive is unnecessary
 
@@ -114,7 +103,7 @@ internal sealed class CircularBuffer<T> : IList<T>, ICollection<T>, IEnumerable<
 
             var internalIndex = InternalIndex(index);
 
-#if !NETSTANDARD2_0
+#if !NETFRAMEWORK
             var data = CollectionsMarshal.AsSpan(_buffer);
 #else
             var data = _buffer.ToArray().AsSpan();
@@ -325,17 +314,6 @@ internal sealed class CircularBuffer<T> : IList<T>, ICollection<T>, IEnumerable<
     }
 }
 
-#pragma warning restore SA1512 // Single-line comments should not be followed by blank line
-#pragma warning restore SA1513 // Closing brace should be followed by blank line
-#pragma warning restore SA1515 // Single-line comment should be preceded by blank line
-#pragma warning restore SA1028 // Code should not contain trailing whitespace
-#pragma warning restore SA1401 // Field should be private
-#pragma warning restore SA1503 // Braces should not be omitted
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
-#pragma warning restore SA1507 // Code should not contain multiple blank lines in a row
-#pragma warning restore SA1618 // Generic type parameters should be documented
-#pragma warning restore SA1623 // Property summary documentation should match accessors
-#pragma warning restore SA1600 // Elements should be documented
-#pragma warning restore SA1128 // Put constructor initializers on their own line
 #pragma warning restore RCS1079 // Implement the functionality instead of throwing new NotImplementedException
 #pragma warning disable IDE0005 // Using directive is unnecessary

@@ -1,33 +1,41 @@
-﻿// Copyright (c) Chris Pulman. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using Spectre.Console.Rx;
 
 namespace UsingSpectreDotConsole;
 
-/// <summary>
-/// SpectreConsoleOtherUsages.
-/// </summary>
+/// <summary>Demonstrates interactive console rendering features.</summary>
 public static class SpectreConsoleOtherUsages
 {
-    private static readonly List<Student> _students = StudentsGenerator.GenerateStudents();
+    /// <summary>The ChartWidth value used by the demonstration.</summary>
+    private const int ChartWidth = 60;
 
-    /// <summary>
-    /// Creates the student table.
-    /// </summary>
+    /// <summary>The MinimumAgeExclusive value used by the demonstration.</summary>
+    private const int MinimumAgeExclusive = 10;
+
+    /// <summary>The CompletionPercentage value used by the demonstration.</summary>
+    private const int CompletionPercentage = 100;
+
+    /// <summary>The MaximumAgeExclusive value used by the demonstration.</summary>
+    private const int MaximumAgeExclusive = 123;
+
+    /// <summary>Students rendered by the examples.</summary>
+    private static readonly List<Student> Students = StudentsGenerator.GenerateStudents();
+
+    /// <summary>Creates the student table.</summary>
     /// <returns>A Table.</returns>
     public static Table CreateStudentTable()
     {
-        var table = new Table
-        {
-            Title = new TableTitle("STUDENTS", "bold green")
-        };
+        var table = new Table { Title = new("STUDENTS", "bold green"), };
 
-        table.AddColumns("[yellow]Id[/]", $"[{Color.Olive}]FirstName[/]", "[Fuchsia]Age[/]");
+        _ = table.AddColumns("[yellow]Id[/]", $"[{Color.Olive}]FirstName[/]", "[Fuchsia]Age[/]");
 
-        foreach (var student in _students)
+        foreach (var student in Students)
         {
-            table.AddRow(student.Id.ToString(), $"[red]{student.FirstName}[/]", $"[cyan]{student.Age}[/]");
+            _ = table.AddRow(student.Id.ToString(), $"[red]{student.FirstName}[/]", $"[cyan]{student.Age}[/]");
         }
 
         AnsiConsole.Write(table);
@@ -35,14 +43,12 @@ public static class SpectreConsoleOtherUsages
         return table;
     }
 
-    /// <summary>
-    /// Writes the readable exception.
-    /// </summary>
+    /// <summary>Writes the readable exception.</summary>
     public static void WriteReadableException()
     {
         try
         {
-            File.OpenRead("nofile.txt");
+            using var stream = File.OpenRead("nofile.txt");
         }
         catch (FileNotFoundException ex)
         {
@@ -50,24 +56,21 @@ public static class SpectreConsoleOtherUsages
         }
     }
 
-    /// <summary>
-    /// Gets the age text prompt.
-    /// </summary>
+    /// <summary>Gets the age text prompt.</summary>
     /// <returns>A TextPrompt.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TextPrompt<int> GetAgeTextPrompt() =>
         new TextPrompt<int>("[green]How old are you[/]?")
                 .PromptStyle("green")
                 .ValidationErrorMessage("[red]That's not a valid age[/]")
-                .Validate(age => age switch
+                .Validate(static age => age switch
                     {
-                        <= 10 => ValidationResult.Error("[red]You must be above 10 years[/]"),
-                        >= 123 => ValidationResult.Error("[red]You must be younger than that[/]"),
+                        <= MinimumAgeExclusive => ValidationResult.Error($"[red]You must be above {MinimumAgeExclusive} years[/]"),
+                        >= MaximumAgeExclusive => ValidationResult.Error("[red]You must be younger than that[/]"),
                         _ => ValidationResult.Success(),
                     });
 
-    /// <summary>
-    /// Gets the hostel selection prompt.
-    /// </summary>
+    /// <summary>Gets the hostel selection prompt.</summary>
     /// <returns>A SelectionPrompt.</returns>
     public static SelectionPrompt<string> GetHostelSelectionPrompt()
     {
@@ -78,9 +81,7 @@ public static class SpectreConsoleOtherUsages
                  .AddChoices(hostels);
     }
 
-    /// <summary>
-    /// Prompts the student.
-    /// </summary>
+    /// <summary>Prompts the student.</summary>
     /// <returns>A Student.</returns>
     public static Student PromptStudent()
     {
@@ -91,7 +92,7 @@ public static class SpectreConsoleOtherUsages
 
             Age = AnsiConsole.Prompt(GetAgeTextPrompt()),
 
-            Hostel = AnsiConsole.Prompt(GetHostelSelectionPrompt())
+            Hostel = AnsiConsole.Prompt(GetHostelSelectionPrompt()),
         };
 
         AnsiConsole.MarkupLine($"Alright [yellow]{student.FirstName} {student.LastName}[/], welcome!");
@@ -99,14 +100,12 @@ public static class SpectreConsoleOtherUsages
         return student;
     }
 
-    /// <summary>
-    /// Creates the hostel bar chart.
-    /// </summary>
+    /// <summary>Creates the hostel bar chart.</summary>
     /// <returns>A BarChart.</returns>
     public static BarChart CreateHostelBarChart()
     {
         var barChart = new BarChart()
-        .Width(60)
+        .Width(ChartWidth)
         .Label("[orange1 bold underline]Number of Students per Hostel[/]")
         .CenterLabel();
 
@@ -117,8 +116,16 @@ public static class SpectreConsoleOtherUsages
         {
             var hostel = hostels[i];
             var color = colors[i];
-            var count = _students.Count(s => s.Hostel == hostel);
-            barChart.AddItem(hostel, count, color);
+            var count = 0;
+            foreach (var student in Students)
+            {
+                if (student.Hostel == hostel)
+                {
+                    count++;
+                }
+            }
+
+            _ = barChart.AddItem(hostel, count, color);
         }
 
         AnsiConsole.Write(barChart);
@@ -126,14 +133,12 @@ public static class SpectreConsoleOtherUsages
         return barChart;
     }
 
-    /// <summary>
-    /// Displays the progress.
-    /// </summary>
+    /// <summary>Displays the progress.</summary>
     public static void DisplayProgress()
     {
-        var incrementValue = 100 / _students.Count;
+        var incrementValue = CompletionPercentage / Students.Count;
 
-        AnsiConsoleRx.Progress()
+        _ = AnsiConsoleRx.Progress()
             .Subscribe(ctx =>
             {
                 var streamingTask = ctx.AddTask("Student Streaming");
@@ -145,9 +150,7 @@ public static class SpectreConsoleOtherUsages
             });
     }
 
-    /// <summary>
-    /// Displays the figlet.
-    /// </summary>
+    /// <summary>Displays the figlet.</summary>
     /// <returns>A FigletText.</returns>
     public static FigletText DisplayFiglet()
     {

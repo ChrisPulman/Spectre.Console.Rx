@@ -1,13 +1,13 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net10.0;net9.0;net8.0;netstandard2.0</TargetFrameworks>
+    <TargetFrameworks>$(SpectreConsoleTargetFrameworks)</TargetFrameworks>
     <IsPackable>true</IsPackable>
     <DefineConstants>$(DefineConstants)TRACE;WCWIDTH;WCWIDTH_VISIBILITY_INTERNAL</DefineConstants>
-    <IsAotCompatible Condition="'$(TargetFramework)' != 'netstandard2.0'">true</IsAotCompatible>
+    <IsAotCompatible Condition="'$(TargetFramework)' == 'net10.0' Or '$(TargetFramework)' == 'net11.0'">true</IsAotCompatible>
+    <AllowUnsafeBlocks Condition="'$(IsAotCompatible)' == 'true'">true</AllowUnsafeBlocks>
     <DisableRepoAnalyzers>true</DisableRepoAnalyzers>
     <EnableNETAnalyzers>false</EnableNETAnalyzers>
-    <NoWarn>$(NoWarn);CA1060;CA1062</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,8 +16,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Wcwidth.Sources" Version="4.0.1" PrivateAssets="all" />
-    <PackageReference Include="Polyfill" Version="11.4.3" Condition="'$(TargetFramework)' == 'netstandard2.0'" PrivateAssets="all" />
+    <PackageReference Include="Wcwidth.Sources" PrivateAssets="all" />
+    <PackageReference Include="Polyfill" Condition="$(TargetFramework.StartsWith('net4'))" PrivateAssets="all" />
+    <PackageReference Include="System.Runtime.InteropServices.RuntimeInformation" Condition="'$(TargetFramework)' == 'net47'" />
   </ItemGroup>
 
   <ItemGroup Label="Source Generator">

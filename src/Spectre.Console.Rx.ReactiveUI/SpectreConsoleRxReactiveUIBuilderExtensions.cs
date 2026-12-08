@@ -16,13 +16,16 @@ public static class SpectreConsoleRxReactiveUIBuilderExtensions
     /// <param name="taskPoolScheduler">The task-pool scheduler. Defaults to <see cref="global::System.Reactive.Concurrency.TaskPoolScheduler.Default"/>.</param>
     /// <param name="registerPlatformServices">Whether to register ReactiveUI's base .NET platform services.</param>
     /// <returns>The same builder for chaining.</returns>
-    public static global::ReactiveUI.Builder.IReactiveUIBuilder WithSpectreConsoleRx(
-        this global::ReactiveUI.Builder.IReactiveUIBuilder builder,
+    public static global::ReactiveUI.Reactive.Builder.IReactiveUIBuilder WithSpectreConsoleRx(
+        this global::ReactiveUI.Reactive.Builder.IReactiveUIBuilder builder,
         global::System.Reactive.Concurrency.IScheduler? mainThreadScheduler = null,
         global::System.Reactive.Concurrency.IScheduler? taskPoolScheduler = null,
         bool registerPlatformServices = true)
     {
-        ArgumentNullException.ThrowIfNull(builder);
+        if (builder is null)
+        {
+            throw new ArgumentNullException(nameof(builder));
+        }
 
         builder.WithCoreServices();
 
