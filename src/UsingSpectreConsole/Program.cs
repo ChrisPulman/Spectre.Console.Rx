@@ -1,25 +1,32 @@
-﻿// Copyright (c) Chris Pulman. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
 
 using Spectre.Console.Rx;
 using UsingSpectreDotConsole;
 
 var smokeTest = args.Contains("--smoke-test", StringComparer.OrdinalIgnoreCase);
+
 var interactive = AnsiConsole.Profile.Capabilities.Interactive;
 
 if (smokeTest || !interactive)
 {
-    SpectreConsoleOtherUsages.CreateHostelBarChart();
+    _ = SpectreConsoleOtherUsages.CreateHostelBarChart();
     _ = SpectreConsoleOtherUsages.GetHostelSelectionPrompt();
     _ = SpectreConsoleOtherUsages.GetAgeTextPrompt();
-    SpectreConsoleOtherUsages.CreateStudentTable();
-    Console.WriteLine("UsingSpectreConsole initialized.");
+    _ = SpectreConsoleOtherUsages.CreateStudentTable();
+    AnsiConsole.WriteLine("UsingSpectreConsole initialized.");
     return;
 }
 
-SpectreConsoleOtherUsages.CreateHostelBarChart();
-SpectreConsoleOtherUsages.GetHostelSelectionPrompt();
-SpectreConsoleOtherUsages.PromptStudent();
-SpectreConsoleOtherUsages.CreateStudentTable();
-SpectreConsoleOtherUsages.GetAgeTextPrompt();
+_ = SpectreConsoleOtherUsages.CreateHostelBarChart();
+
+_ = SpectreConsoleOtherUsages.GetHostelSelectionPrompt();
+
+_ = SpectreConsoleOtherUsages.PromptStudent();
+
+_ = SpectreConsoleOtherUsages.CreateStudentTable();
+
+_ = SpectreConsoleOtherUsages.GetAgeTextPrompt();
+
 SpectreConsoleOtherUsages.WriteReadableException();

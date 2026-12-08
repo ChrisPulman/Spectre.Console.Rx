@@ -931,10 +931,11 @@ file static class AnsiCodeBuilder
             number = color.ExactOrClosest(ColorSystem.Legacy).Number;
         }
 
-        Debug.Assert(number is >= 0 and < 8, "Invalid range for 4-bit color");
+        var paletteIndex = number ?? throw new InvalidOperationException("The legacy palette did not return a color index.");
+        Debug.Assert(paletteIndex is >= 0 and < 8, "Invalid range for 3-bit color");
 
         var mod = foreground ? 30 : 40;
-        return [(byte)(number.Value + mod)];
+        return [(byte)(paletteIndex + mod)];
     }
 
     private static IEnumerable<byte> GetFourBit(Color color, bool foreground)
@@ -945,19 +946,19 @@ file static class AnsiCodeBuilder
             number = color.ExactOrClosest(ColorSystem.Standard).Number;
         }
 
-        Debug.Assert(number is >= 0 and < 16, "Invalid range for 4-bit color");
+        var paletteIndex = number ?? throw new InvalidOperationException("The standard palette did not return a color index.");
+        Debug.Assert(paletteIndex is >= 0 and < 16, "Invalid range for 4-bit color");
 
-        var mod = number < 8 ? (foreground ? 30 : 40) : (foreground ? 82 : 92);
-        return [(byte)(number.Value + mod)];
+        var mod = paletteIndex < 8 ? (foreground ? 30 : 40) : (foreground ? 82 : 92);
+        return [(byte)(paletteIndex + mod)];
     }
 
     private static IEnumerable<byte> GetEightBit(Color color, bool foreground)
     {
-        var number = color.Number ?? color.ExactOrClosest(ColorSystem.EightBit).Number;
-        Debug.Assert(number is >= 0, "Invalid range for 8-bit color");
-
+        var number = color.Number ?? color.ExactOrClosest(ColorSystem.EightBit).Number
+            ?? throw new InvalidOperationException("The eight-bit palette did not return a color index.");
         var mod = foreground ? (byte)38 : (byte)48;
-        return [mod, 5, (byte)number];
+        return [mod, 5, number];
     }
 
     private static IEnumerable<byte> GetTrueColor(Color color, bool foreground)

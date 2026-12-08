@@ -1,19 +1,25 @@
-// Copyright (c) Chris Pulman. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
 
 using System.Reactive;
 using System.Reactive.Disposables;
 
 namespace Tests;
 
-/// <summary>
-/// Tests for the Spectre console scheduler.
-/// </summary>
+/// <summary>Tests for the Spectre console scheduler.</summary>
 public sealed class SpectreConsoleSchedulerTests
 {
-    /// <summary>
-    /// Verifies that scheduled work runs on the scheduler thread.
-    /// </summary>
+    /// <summary>The maximum wait for test work to complete.</summary>
+    private const int CompletionTimeoutSeconds = 5;
+
+    /// <summary>The timeout for scheduled work to begin.</summary>
+    private const int StartTimeoutSeconds = 2;
+
+    /// <summary>The timeout for returning a scheduled subscription.</summary>
+    private const int ScheduleTimeoutMilliseconds = 250;
+
+    /// <summary>Verifies that scheduled work runs on the scheduler thread.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [Test]
     public async Task WhenWorkIsScheduled_ThenItRunsOnSchedulerThread()
@@ -27,14 +33,12 @@ public sealed class SpectreConsoleSchedulerTests
             return Disposable.Empty;
         });
 
-        var scheduledThread = await completed.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        var scheduledThread = await completed.Task.WaitAsync(TimeSpan.FromSeconds(StartTimeoutSeconds));
 
-        scheduledThread.ShouldBe(scheduler.ThreadId);
+        await Assert.That(scheduledThread).IsEqualTo(scheduler.ThreadId);
     }
 
-    /// <summary>
-    /// Verifies that scheduling from another thread does not wait for the scheduled action to finish.
-    /// </summary>
+    /// <summary>Verifies that scheduling from another thread does not wait for the scheduled action to finish.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [Test]
     public async Task WhenScheduledActionBlocks_ThenScheduleReturnsImmediately()
@@ -43,19 +47,20 @@ public sealed class SpectreConsoleSchedulerTests
         using var started = new ManualResetEventSlim(false);
         using var release = new ManualResetEventSlim(false);
         IDisposable? scheduled = null;
+        var released = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var scheduleTask = Task.Run(() =>
             scheduler.Schedule(Unit.Default, (_, _) =>
             {
                 started.Set();
-                release.Wait(TimeSpan.FromSeconds(5)).ShouldBeTrue();
+                released.SetResult(release.Wait(TimeSpan.FromSeconds(CompletionTimeoutSeconds)));
                 return Disposable.Empty;
             }));
 
         try
         {
-            started.Wait(TimeSpan.FromSeconds(2)).ShouldBeTrue();
-            scheduled = await scheduleTask.WaitAsync(TimeSpan.FromMilliseconds(250));
+            await Assert.That(started.Wait(TimeSpan.FromSeconds(StartTimeoutSeconds))).IsTrue();
+            scheduled = await scheduleTask.WaitAsync(TimeSpan.FromMilliseconds(ScheduleTimeoutMilliseconds));
         }
         finally
         {
@@ -63,5 +68,6 @@ public sealed class SpectreConsoleSchedulerTests
         }
 
         scheduled.Dispose();
+        await Assert.That(await released.Task).IsTrue();
     }
 }

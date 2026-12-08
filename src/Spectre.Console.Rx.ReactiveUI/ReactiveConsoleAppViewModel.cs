@@ -3,7 +3,7 @@
 
 using System.Reactive.Linq;
 using System.Runtime.CompilerServices;
-using ReactiveUI;
+using ReactiveUI.Reactive;
 
 namespace Spectre.Console.Rx.ReactiveUI;
 
@@ -52,7 +52,10 @@ public class ReactiveConsoleAppViewModel(RoutingState? router = null) : Reactive
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     public Task RunAsync(Func<IRoutableViewModel?, Task> renderAsync, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(renderAsync);
+        if (renderAsync is null)
+        {
+            throw new ArgumentNullException(nameof(renderAsync));
+        }
 
         return RunAsync((route, _) => renderAsync(route), ct);
     }
@@ -74,7 +77,10 @@ public class ReactiveConsoleAppViewModel(RoutingState? router = null) : Reactive
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     public async Task RunAsync(Func<IRoutableViewModel?, CancellationToken, Task> renderAsync, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(renderAsync);
+        if (renderAsync is null)
+        {
+            throw new ArgumentNullException(nameof(renderAsync));
+        }
 
         var completion = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var cancellation = ct.Register(() => completion.TrySetResult(null));

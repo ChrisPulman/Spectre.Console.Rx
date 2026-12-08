@@ -158,12 +158,12 @@ public readonly partial struct Color(byte red, byte green, byte blue) : IEquatab
             color = ColorPalette.ExactOrClosest(ColorSystem.Standard, color);
         }
 
-        // Should not happen, but this will make things easier if we mess things up...
+        var number = color.Number ?? throw new InvalidOperationException("The standard palette did not return a color index.");
         Debug.Assert(
-            color.Number >= 0 && color.Number < 16,
+            number is >= 0 and < 16,
             "Color does not fall inside the standard palette range.");
 
-        return color.Number.Value switch
+        return number switch
         {
             0 => ConsoleColor.Black,
             1 => ConsoleColor.DarkRed,
@@ -287,7 +287,7 @@ public readonly partial struct Color(byte red, byte green, byte blue) : IEquatab
         if (Number != null)
         {
             var name = ColorTable.GetName(Number.Value);
-            if (!string.IsNullOrWhiteSpace(name))
+            if (name is not null && !string.IsNullOrWhiteSpace(name))
             {
                 return name;
             }
@@ -307,7 +307,7 @@ public readonly partial struct Color(byte red, byte green, byte blue) : IEquatab
         if (Number != null)
         {
             var name = ColorTable.GetName(Number.Value);
-            if (!string.IsNullOrWhiteSpace(name))
+            if (name is not null && !string.IsNullOrWhiteSpace(name))
             {
                 return name;
             }

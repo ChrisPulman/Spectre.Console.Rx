@@ -1,86 +1,79 @@
-﻿// Copyright (c) Chris Pulman. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
 
 namespace Tests;
 
-/// <summary>
-/// OtherUsagesTest.
-/// </summary>
+/// <summary>Tests for additional console rendering examples.</summary>
 public class OtherUsagesTest
 {
-    /// <summary>
-    /// Whens the student data is passed then render students table.
-    /// </summary>
+    /// <summary>The width used for the figlet snapshot.</summary>
+    private const int ConsoleWidth = 100;
+
+    /// <summary>Whens the student data is passed then render students table.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [Test]
-    public Task WhenStudentDataIsPassed_ThenRenderStudentsTable()
+    public async Task WhenStudentDataIsPassed_ThenRenderStudentsTable()
     {
-        var console = new TestConsole();
+        using var console = new TestConsole();
         console.Write(SpectreConsoleOtherUsages.CreateStudentTable());
 
-        return Verify(console.Output);
+        await Verify(console.Output);
     }
 
-    /// <summary>
-    /// Whens the prompting student for age then return error if validation fails.
-    /// </summary>
+    /// <summary>Whens the prompting student for age then return error if validation fails.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [Test]
-    public Task WhenPromptingStudentForAge_ThenReturnErrorIfValidationFails()
+    public async Task WhenPromptingStudentForAge_ThenReturnErrorIfValidationFails()
     {
-        var console = new TestConsole();
+        using var console = new TestConsole();
         console.Input.PushTextWithEnter("102");
         console.Input.PushTextWithEnter("ABC");
         console.Input.PushTextWithEnter("99");
         console.Input.PushTextWithEnter("22");
 
-        console.Prompt(SpectreConsoleOtherUsages.GetAgeTextPrompt());
+        _ = console.Prompt(SpectreConsoleOtherUsages.GetAgeTextPrompt());
 
-        return Verify(console.Output);
+        await Verify(console.Output);
     }
 
-    /// <summary>
-    /// Whens the prompting student for hostel then display hotel selection prompt.
-    /// </summary>
+    /// <summary>Whens the prompting student for hostel then display hotel selection prompt.</summary>
+    /// <returns>The asynchronous test task.</returns>
     [Test]
-    public void WhenPromptingStudentForHostel_ThenDisplayHotelSelectionPrompt()
+    public async Task WhenPromptingStudentForHostel_ThenDisplayHotelSelectionPrompt()
     {
         var console = new TestConsole();
         console.Profile.Capabilities.Interactive = true;
         console.Input.PushKey(ConsoleKey.Enter);
 
         var prompt = SpectreConsoleOtherUsages.GetHostelSelectionPrompt();
-        prompt.Show(console);
+        _ = prompt.Show(console);
 
-        console.Output.ShouldContain("Choose a Hostel");
-        console.Output.ShouldContain("Lincoln");
-        console.Output.ShouldContain("Louisa");
-        console.Output.ShouldContain("Laurent");
-        console.Output.ShouldContain("George");
-        console.Output.ShouldContain("Kennedy");
+        await Assert.That(console.Output).Contains("Choose a hostel");
+        await Assert.That(console.Output).Contains("Lincoln");
+        await Assert.That(console.Output).Contains("Louisa");
+        await Assert.That(console.Output).Contains("Laurent");
+        await Assert.That(console.Output).Contains("George");
+        await Assert.That(console.Output).Contains("Kennedy");
     }
 
-    /// <summary>
-    /// Whens the students data is passed then display bar chart.
-    /// </summary>
+    /// <summary>Whens the students data is passed then display bar chart.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [Test]
     public async Task WhenStudentsDataIsPassed_ThenDisplayBarChart()
     {
-        var console = new TestConsole();
+        using var console = new TestConsole();
         console.Write(SpectreConsoleOtherUsages.CreateHostelBarChart());
 
         await Verify(console.Output);
     }
 
-    /// <summary>
-    /// Whens the display fig let is invoked then display figlet.
-    /// </summary>
+    /// <summary>Whens the display fig let is invoked then display figlet.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [Test]
     public async Task WhenDisplayFigLetIsInvoked_ThenDisplayFiglet()
     {
-        var console = new TestConsole().Width(100);
+        var console = new TestConsole().Width(ConsoleWidth);
         console.Write(SpectreConsoleOtherUsages.DisplayFiglet());
 
         await Verify(console.Output);

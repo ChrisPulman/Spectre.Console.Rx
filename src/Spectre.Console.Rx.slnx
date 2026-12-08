@@ -4,6 +4,14 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
+  <Folder Name="/Config/">
+    <File Path="../.editorconfig" />
+    <File Path="../Directory.Build.props" />
+    <File Path="../Directory.Packages.props" />
+    <File Path="../global.json" />
+    <File Path="../README.md" />
+    <File Path="../version.json" />
+  </Folder>
   <Folder Name="/Examples/">
     <Project Path="BenchmarkSuite1/BenchmarkSuite1.csproj" />
     <Project Path="CombinedExample/CombinedExample.csproj" />
@@ -23,7 +31,7 @@
     <Build Solution="*|Any CPU" Project="false" />
   </Project>
   <Project Path="Spectre.Console.Rx.Ansi/Spectre.Console.Rx.Ansi.csproj" />
-  <Project Path="Spectre.Console.Rx.ImageSharp/Spectre.Console.Rx.ImageSharp.csproj" />
+  <Project Path="Spectre.Console.Rx.Image/Spectre.Console.Rx.Image.csproj" />
   <Project Path="Spectre.Console.Rx.Json/Spectre.Console.Rx.Json.csproj" />
   <Project Path="Spectre.Console.Rx.ReactiveUI/Spectre.Console.Rx.ReactiveUI.csproj" />
   <Project Path="Spectre.Console.Rx.SourceGenerator/Spectre.Console.Rx.SourceGenerator.csproj" />

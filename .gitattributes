@@ -1,0 +1,2 @@
+*.cs text eol=lf
+*.verified.txt text eol=lf

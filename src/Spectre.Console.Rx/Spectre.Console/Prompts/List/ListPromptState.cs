@@ -58,9 +58,8 @@ internal sealed class ListPromptState<T>
     public bool Update(ConsoleKeyInfo keyInfo)
     {
         var index = Index;
-        if (SkipUnselectableItems && Mode == SelectionMode.Leaf)
+        if (_leafIndexes is not null)
         {
-            Debug.Assert(_leafIndexes != null, nameof(_leafIndexes) + " != null");
             var currentLeafIndex = _leafIndexes.IndexOf(index);
             switch (keyInfo.Key)
             {

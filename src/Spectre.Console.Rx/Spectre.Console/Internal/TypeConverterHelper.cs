@@ -128,7 +128,7 @@ internal static class TypeConverterHelper
             [typeof(Array)] = _ => new ArrayConverter(),
             [typeof(ICollection)] = _ => new CollectionConverter(),
             [typeof(Enum)] = CreateEnumConverter(),
-#if !NETSTANDARD2_0
+#if !NETFRAMEWORK
             [typeof(Int128)] = _ => new Int128Converter(),
             [typeof(Half)] = _ => new HalfConverter(),
             [typeof(UInt128)] = _ => new UInt128Converter(),

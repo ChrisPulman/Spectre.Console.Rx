@@ -1,29 +1,37 @@
-// Copyright (c) Chris Pulman. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
 
 using System;
 using System.Collections.Generic;
 using System.Reactive;
 using System.Reactive.Linq;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Spectre.Console.Rx;
 
 namespace Progress;
 
-/// <summary>
-/// Program.
-/// </summary>
+/// <summary>Demonstrates the ProgressThreadExample application.</summary>
 public static class Program
 {
-    /// <summary>
-    /// Defines the entry point of the application.
-    /// </summary>
+    /// <summary>Specifies the format count.</summary>
+    private const int FormatCount = 100;
+
+    /// <summary>Specifies the maximum delay seconds.</summary>
+    private const int MaximumDelaySeconds = 5;
+
+    /// <summary>Specifies the concurrent requests.</summary>
+    private const int ConcurrentRequests = 8;
+
+    /// <summary>Defines the entry point of the application.</summary>
+    /// <exception cref="InvalidOperationException">The example sequence failed.</exception>
     public static void Main()
     {
         // The list of objects used as input to the REST API call
-        IList<string> cfs = new List<string>();
-        for (var i = 0; i < 100; i++)
+        var cfs = new List<string>();
+        for (var i = 0; i < FormatCount; i++)
         {
             cfs.Add($"Custom Format {i}");
         }
@@ -38,31 +46,26 @@ public static class Program
                 ctx.AddTask("Deleting Custom Formats").MaxValue(cfs.Count),
             })
             .ObserveOn(AnsiConsoleRx.Scheduler)
-            .SelectMany(ctx =>
-            {
-                var rng = new Random();
-
-                return cfs
+            .SelectMany(ctx => cfs
                     .ToObservable()
                     .Select(item => Observable.FromAsync(
                         async ct =>
                         {
-                            await Task.Delay(TimeSpan.FromSeconds(rng.Next(1, 5)), ct).ConfigureAwait(false);
+                            await Task.Delay(TimeSpan.FromSeconds(RandomNumberGenerator.GetInt32(1, MaximumDelaySeconds)), ct).ConfigureAwait(false);
                             return item;
                         },
                         AnsiConsoleRx.Scheduler))
-                    .Merge(8)
+                    .Merge(ConcurrentRequests)
                     .ObserveOn(SpectreConsoleScheduler.Instance)
                     .Do(_ => ctx.tasks[0].Increment(1))
-                    .Select(_ => Unit.Default)
+                    .Select(static _ => Unit.Default)
                     .Finally(() =>
                     {
                         ctx.context.Complete();
                         AnsiConsole.MarkupLine("[blue]Done![/]"); // Render a message when the sequence completes
-                    });
-            })
+                    }))
             .Subscribe(
-                _ => { },
+                static _ => { },
                 ex =>
                 {
                     error = ex;

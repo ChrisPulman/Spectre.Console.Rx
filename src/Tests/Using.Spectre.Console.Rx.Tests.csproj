@@ -1,19 +1,20 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <IsTestingPlatformApplication>true</IsTestingPlatformApplication>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Shouldly" Version="4.3.0" />
-    <PackageReference Include="TUnit" Version="1.72.16" />
-    <PackageReference Include="Verify.TUnit" Version="32.0.1" />
+    <PackageReference Include="TUnit" />
+    <PackageReference Include="Verify.TUnit" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Spectre.Console.Rx.Image\Spectre.Console.Rx.Image.csproj" />
     <ProjectReference Include="..\Spectre.Console.Rx.ReactiveUI\Spectre.Console.Rx.ReactiveUI.csproj" />
     <ProjectReference Include="..\Spectre.Console.Rx.Testing\Spectre.Console.Rx.Testing.csproj" />
     <ProjectReference Include="..\UsingSpectreConsole\UsingSpectreConsole.csproj" />

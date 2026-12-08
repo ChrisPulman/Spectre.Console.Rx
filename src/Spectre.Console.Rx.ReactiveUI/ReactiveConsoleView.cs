@@ -3,7 +3,7 @@
 
 using System.Reactive.Linq;
 using System.Reactive.Disposables;
-using ReactiveUI;
+using ReactiveUI.Reactive;
 using Spectre.Console.Rx.Rendering;
 
 namespace Spectre.Console.Rx.ReactiveUI;
@@ -133,7 +133,10 @@ public abstract class ReactiveConsoleView<TViewModel> : IViewFor<TViewModel>
         Func<LiveDisplay, LiveDisplay>? configure = null,
         CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(execute);
+        if (execute is null)
+        {
+            throw new ArgumentNullException(nameof(execute));
+        }
 
         return RenderLiveAsync(renderable, execute, completed, configure, ct);
     }
@@ -154,7 +157,10 @@ public abstract class ReactiveConsoleView<TViewModel> : IViewFor<TViewModel>
         Func<LiveDisplay, LiveDisplay>? configure = null,
         CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(executeAsync);
+        if (executeAsync is null)
+        {
+            throw new ArgumentNullException(nameof(executeAsync));
+        }
 
         return RenderLiveAsync(renderable, executeAsync, completed, configure, ct);
     }

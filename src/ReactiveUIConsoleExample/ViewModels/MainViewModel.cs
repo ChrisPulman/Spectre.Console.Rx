@@ -1,45 +1,53 @@
-// Copyright (c) Chris Pulman. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
 
 using System.Reactive;
 using System.Reactive.Linq;
-using ReactiveUI;
+using System.Runtime.CompilerServices;
+using ReactiveUI.Reactive;
 
 namespace ReactiveUIConsoleExample.ViewModels;
 
-/// <summary>
-/// MainViewModel.
-/// </summary>
+/// <summary>Provides the main screen and its clock.</summary>
 /// <seealso cref="ReactiveObject" />
 /// <seealso cref="IRoutableViewModel" />
+[System.Diagnostics.DebuggerDisplay("MainViewModel: {UrlPathSegment}")]
 public sealed class MainViewModel : ReactiveObject, IRoutableViewModel
 {
-    private readonly ObservableAsPropertyHelper<DateTime> _now;
+    /// <summary>The observable clock value.</summary>
+    private readonly ObservableAsPropertyHelper<DateTimeOffset> _now;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="MainViewModel"/> class.
-    /// </summary>
+    /// <summary>Initializes a new instance of the <see cref="MainViewModel"/> class.</summary>
+    /// <param name="host">The host screen.</param>
+    /// <param name="userName">The user name.</param>
+    public MainViewModel(IScreen host, string userName)
+        : this(host, userName, TimeProvider.System)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="MainViewModel"/> class.</summary>
     /// <param name="host">The host.</param>
     /// <param name="userName">Name of the user.</param>
-    public MainViewModel(IScreen host, string userName)
+    /// <param name="timeProvider">The clock used to read local time.</param>
+    public MainViewModel(IScreen host, string userName, TimeProvider timeProvider)
     {
+        var clock = timeProvider;
         HostScreen = host;
         UserName = userName;
 
         // Dynamic element: a ticking clock
         _now = Observable.Interval(TimeSpan.FromSeconds(1))
-            .Select(_ => DateTime.Now)
-            .StartWith(DateTime.Now)
-            .ToProperty(this, vm => vm.Now);
+            .Select(_ => clock.GetLocalNow())
+            .StartWith(clock.GetLocalNow())
+            .ToProperty(this, static vm => vm.Now);
 
         Exit = ReactiveCommand.Create(ExitApplication);
 
         Back = ReactiveCommand.Create(() => HostScreen.Router.NavigateBack.Execute().Subscribe());
     }
 
-    /// <summary>
-    /// Gets a string token representing the current ViewModel, such as 'login' or 'user'.
-    /// </summary>
+    /// <summary>Gets a string token representing the current ViewModel, such as 'login' or 'user'.</summary>
     public string UrlPathSegment => "main";
 
     /// <summary>
@@ -49,40 +57,31 @@ public sealed class MainViewModel : ReactiveObject, IRoutableViewModel
     /// </summary>
     public IScreen HostScreen { get; }
 
-    /// <summary>
-    /// Gets the name of the user.
-    /// </summary>
+    /// <summary>Gets the name of the user.</summary>
     /// <value>
     /// The name of the user.
     /// </value>
     public string UserName { get; }
 
-    /// <summary>
-    /// Gets the now.
-    /// </summary>
+    /// <summary>Gets the current local time.</summary>
     /// <value>
-    /// The now.
+    /// The current local time.
     /// </value>
-    public DateTime Now => _now.Value;
+    public DateTimeOffset Now => _now.Value;
 
-    /// <summary>
-    /// Gets the exit.
-    /// </summary>
+    /// <summary>Gets the exit.</summary>
     /// <value>
     /// The exit.
     /// </value>
     public ReactiveCommand<Unit, Unit> Exit { get; }
 
-    /// <summary>
-    /// Gets the back.
-    /// </summary>
+    /// <summary>Gets the back.</summary>
     /// <value>
     /// The back.
     /// </value>
     public ReactiveCommand<Unit, IDisposable> Back { get; }
 
-    /// <summary>
-    /// Exits the application by clearing the navigation stack.
-    /// </summary>
+    /// <summary>Exits the application by clearing the navigation stack.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void ExitApplication() => HostScreen.Router.NavigationStack.Clear();
 }

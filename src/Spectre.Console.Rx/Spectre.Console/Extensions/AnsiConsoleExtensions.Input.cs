@@ -16,7 +16,7 @@ public static partial class AnsiConsoleExtensions
         var autocomplete = new List<string>(items ?? []);
 
         Queue<ConsoleKeyInfo>? injectedQueue = null;
-        if (!string.IsNullOrEmpty(initialInput))
+        if (initialInput is { Length: > 0 })
         {
             injectedQueue = new Queue<ConsoleKeyInfo>();
             foreach (var ch in initialInput)

@@ -13,7 +13,7 @@ internal static class Cell
 
     static Cell()
     {
-#if !NETSTANDARD2_0
+#if !NETFRAMEWORK
         Array.Fill(_runeWidthCache, Sentinel);
 #else
         for (var i = 0; i < _runeWidthCache.Length; i++)
@@ -25,7 +25,7 @@ internal static class Cell
 
     public static int GetCellLength(string text)
     {
-#if !NETSTANDARD2_0
+#if !NETFRAMEWORK
         return UnicodeCalculator.GetWidth(text);
 #else
         var sum = 0;
