@@ -17,7 +17,7 @@
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageVersion Include="Nuke.Common" Version="10.1.0" />
     <PackageVersion Include="PerformanceSharp.Analyzers" Version="5.5.4" />
-    <PackageVersion Include="Polyfill" Version="11.4.3" />
+    <PackageVersion Include="Polyfill" Version="11.4.5" />
     <PackageVersion Include="ReactiveUI.Reactive" Version="26.0.1" />
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
     <PackageVersion Include="SecuritySharp.Analyzers" Version="5.5.4" />
