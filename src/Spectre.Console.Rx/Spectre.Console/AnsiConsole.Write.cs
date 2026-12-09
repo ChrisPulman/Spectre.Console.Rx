@@ -20,7 +20,7 @@ public static partial class AnsiConsole
     /// Writes the specified string value to the console.
     /// </summary>
     /// <param name="value">The value to write.</param>
-    public static void Write(string value) => Write(value, CurrentStyle);
+    public static void Write(string value) => Console.Write(value, CurrentStyle);
 
     /// <summary>
     /// Writes the text representation of the specified 32-bit
