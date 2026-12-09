@@ -1,20 +1,3 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
-  <PropertyGroup>
-    <TargetFrameworks>$(SpectreConsoleTargetFrameworks)</TargetFrameworks>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <Description>ReactiveUI integration for Spectre.Console.Rx.</Description>
-    <DisableRepoAnalyzers>true</DisableRepoAnalyzers>
-    <EnableNETAnalyzers>false</EnableNETAnalyzers>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="ReactiveUI.Reactive" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Spectre.Console.Rx\Spectre.Console.Rx.csproj" />
-  </ItemGroup>
-
+  <Import Project="Spectre.Console.Rx.ReactiveUI.props" />
 </Project>

@@ -3,10 +3,10 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
-using System.Reactive.Concurrency;
-using System.Reactive.Disposables;
 using BenchmarkDotNet.Attributes;
 using Microsoft.VSDiagnostics;
+using ReactiveUI.Primitives.Concurrency;
+using ReactiveUI.Primitives.Disposables;
 
 namespace Spectre.Console.Rx.Benchmarks;
 
@@ -22,7 +22,7 @@ public class SpectreConsoleSchedulerBenchmarks
     private const int ImmediateActionCount = 1000;
 
     /// <summary>Gets the scheduler measured by this suite.</summary>
-    private static IScheduler Scheduler { get; } = SpectreConsoleScheduler.Instance;
+    private static ISequencer Scheduler { get; } = SpectreConsoleScheduler.Instance;
 
     /// <summary>Starts the console scheduler before running the benchmarks.</summary>
     [GlobalSetup]
@@ -38,16 +38,16 @@ public class SpectreConsoleSchedulerBenchmarks
     /// <returns>The scheduled action's cancellation handle.</returns>
     [Benchmark]
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public IDisposable Schedule_NoOp() => Scheduler.Schedule(0, static (sch, state) => Disposable.Empty);
+    public IDisposable Schedule_NoOp() => Scheduler.Schedule(0, static (sch, state) => Scope.Empty);
 
     /// <summary>Schedules one thousand immediate actions.</summary>
     [Benchmark]
     public void Schedule_1000_NoOps()
     {
-        using var d = new CompositeDisposable();
+        using var d = new MultipleDisposable();
         for (var i = 0; i < ImmediateActionCount; i++)
         {
-            d.Add(Scheduler.Schedule(i, static (sch, state) => Disposable.Empty));
+            d.Add(Scheduler.Schedule(i, static (sch, state) => Scope.Empty));
         }
     }
 
@@ -55,11 +55,11 @@ public class SpectreConsoleSchedulerBenchmarks
     [Benchmark]
     public void Schedule_With_DueTime_1ms_100_NoOps()
     {
-        using var d = new CompositeDisposable();
+        using var d = new MultipleDisposable();
         var due = TimeSpan.FromMilliseconds(1);
         for (var i = 0; i < DelayedActionCount; i++)
         {
-            d.Add(Scheduler.Schedule(i, due, static (sch, state) => Disposable.Empty));
+            d.Add(Scheduler.Schedule(i, due, static (sch, state) => Scope.Empty));
         }
     }
 }

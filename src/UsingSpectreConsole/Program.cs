@@ -7,7 +7,7 @@ using UsingSpectreDotConsole;
 
 var smokeTest = args.Contains("--smoke-test", StringComparer.OrdinalIgnoreCase);
 
-var interactive = AnsiConsole.Profile.Capabilities.Interactive;
+var interactive = AnsiConsole.Profile.Capabilities.Interactive && !System.Console.IsInputRedirected && !System.Console.IsOutputRedirected;
 
 if (smokeTest || !interactive)
 {
@@ -15,6 +15,12 @@ if (smokeTest || !interactive)
     _ = SpectreConsoleOtherUsages.GetHostelSelectionPrompt();
     _ = SpectreConsoleOtherUsages.GetAgeTextPrompt();
     _ = SpectreConsoleOtherUsages.CreateStudentTable();
+    SpectreConsoleBasicUsages.SetTextColor();
+    SpectreConsoleBasicUsages.SetBackgroundColor();
+    SpectreConsoleBasicUsages.EscapeFormatCharacters();
+    _ = SpectreConsoleBasicUsages.BeautifyStudentsDataJson();
+    _ = SpectreConsoleBasicUsages.PrettyPrintCalendar();
+    _ = SpectreConsoleOtherUsages.DisplayFiglet();
     AnsiConsole.WriteLine("UsingSpectreConsole initialized.");
     return;
 }

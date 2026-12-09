@@ -10,36 +10,27 @@ public sealed class AnsiMarkupTests
         [Arguments("[yellow]Hello[/foo", "Encountered malformed markup tag at position 15.")]
         [Arguments("[yellow Hello", "Encountered malformed markup tag at position 13.")]
         [Arguments("[yellow[green]]Hello", "Encountered malformed markup tag at position 7.")]
-        public void Should_Throw_If_Encounters_Malformed_Tag(string markup, string expected)
+        public async Task Should_Throw_If_Encounters_Malformed_Tag(string markup, string expected)
         {
-            // Given, When
-            var result = Record.Exception(() => AnsiMarkup.Parse(markup));
-
-            // Then
-            result.ShouldBeOfType<InvalidOperationException>()
-                .Message.ShouldBe(expected);
+            await Assert.That(() => AnsiMarkup.Parse(markup))
+                .ThrowsExactly<InvalidOperationException>()
+                .WithMessage(expected);
         }
 
         [Test]
-        public void Should_Throw_If_Tags_Are_Unbalanced()
+        public async Task Should_Throw_If_Tags_Are_Unbalanced()
         {
-            // Given, When
-            var result = Record.Exception(() => AnsiMarkup.Parse("[yellow][blue]Hello[/]"));
-
-            // Then
-            result.ShouldBeOfType<InvalidOperationException>()
-                .Message.ShouldBe("Unbalanced markup stack. Did you forget to close a tag?");
+            await Assert.That(() => AnsiMarkup.Parse("[yellow][blue]Hello[/]"))
+                .ThrowsExactly<InvalidOperationException>()
+                .WithMessage("Unbalanced markup stack. Did you forget to close a tag?");
         }
 
         [Test]
-        public void Should_Throw_If_Encounters_Closing_Tag()
+        public async Task Should_Throw_If_Encounters_Closing_Tag()
         {
-            // Given, When
-            var result = Record.Exception(() => AnsiMarkup.Parse("Hello[/]World"));
-
-            // Then
-            result.ShouldBeOfType<InvalidOperationException>()
-                .Message.ShouldBe("Encountered closing tag when none was expected near position 5.");
+            await Assert.That(() => AnsiMarkup.Parse("Hello[/]World"))
+                .ThrowsExactly<InvalidOperationException>()
+                .WithMessage("Encountered closing tag when none was expected near position 5.");
         }
     }
 
@@ -51,13 +42,13 @@ public sealed class AnsiMarkupTests
         [Arguments("Hello World ]", "Hello World ]]")]
         [Arguments("Hello [World]", "Hello [[World]]")]
         [Arguments("Hello [[World]]", "Hello [[[[World]]]]")]
-        public void Should_Escape_Markup_As_Expected(string input, string expected)
+        public async Task Should_Escape_Markup_As_Expected(string input, string expected)
         {
             // Given, When
             var result = AnsiMarkup.Escape(input);
 
             // Then
-            result.ShouldBe(expected);
+            await Assert.That(result).IsEqualTo(expected);
         }
     }
 
@@ -68,13 +59,13 @@ public sealed class AnsiMarkupTests
         [Arguments("Hello [blue]World", "Hello World")]
         [Arguments("Hello [blue]World[/]", "Hello World")]
         [Arguments("[grey][[grey]][/][white][[white]][/]", "[grey][white]")]
-        public void Should_Remove_Markup_From_Text(string input, string expected)
+        public async Task Should_Remove_Markup_From_Text(string input, string expected)
         {
             // Given, When
             var result = AnsiMarkup.Remove(input);
 
             // Then
-            result.ShouldBe(expected);
+            await Assert.That(result).IsEqualTo(expected);
         }
     }
 
@@ -84,7 +75,7 @@ public sealed class AnsiMarkupTests
             new Style(foreground: Color.Default, background: Color.Yellow, Decoration.Bold);
 
         [Test]
-        public void Should_Return_Same_Value_When_SearchText_Is_Empty()
+        public async Task Should_Return_Same_Value_When_SearchText_Is_Empty()
         {
             // Given
             var value = "Sample text";
@@ -95,11 +86,11 @@ public sealed class AnsiMarkupTests
             var result = AnsiMarkup.Highlight(value, searchText, highlightStyle);
 
             // Then
-            result.ShouldBe(value);
+            await Assert.That(result).IsEqualTo(value);
         }
 
         [Test]
-        public void Should_Highlight_Matched_Text()
+        public async Task Should_Highlight_Matched_Text()
         {
             // Given
             var value = "Sample text with test word";
@@ -110,11 +101,11 @@ public sealed class AnsiMarkupTests
             var result = AnsiMarkup.Highlight(value, searchText, highlightStyle);
 
             // Then
-            result.ShouldBe("Sample text with [bold on yellow]test[/] word");
+            await Assert.That(result).IsEqualTo("Sample text with [bold on yellow]test[/] word");
         }
 
         [Test]
-        public void Should_Match_Text_Across_Tokens()
+        public async Task Should_Match_Text_Across_Tokens()
         {
             // Given
             var value = "[red]Sample text[/] with test word";
@@ -125,11 +116,11 @@ public sealed class AnsiMarkupTests
             var result = AnsiMarkup.Highlight(value, searchText, highlightStyle);
 
             // Then
-            result.ShouldBe("[red]Sample [/][bold on yellow]text with[/] test word");
+            await Assert.That(result).IsEqualTo("[red]Sample [/][bold on yellow]text with[/] test word");
         }
 
         [Test]
-        public void Should_Highlight_Only_First_Matched_Text()
+        public async Task Should_Highlight_Only_First_Matched_Text()
         {
             // Given
             var value = "Sample text with test word";
@@ -140,11 +131,11 @@ public sealed class AnsiMarkupTests
             var result = AnsiMarkup.Highlight(value, searchText, highlightStyle);
 
             // Then
-            result.ShouldBe("Sample [bold on yellow]te[/]xt with test word");
+            await Assert.That(result).IsEqualTo("Sample [bold on yellow]te[/]xt with test word");
         }
 
         [Test]
-        public void Should_Not_Match_Text_Outside_Of_Text_Tokens()
+        public async Task Should_Not_Match_Text_Outside_Of_Text_Tokens()
         {
             // Given
             var value = "[red]Sample text with test word[/]";
@@ -155,11 +146,11 @@ public sealed class AnsiMarkupTests
             var result = AnsiMarkup.Highlight(value, searchText, highlightStyle);
 
             // Then
-            result.ShouldBe(value);
+            await Assert.That(result).IsEqualTo(value);
         }
 
         [Test]
-        public void Should_Not_Corrupt_Escaped_Brackets_When_Highlighting()
+        public async Task Should_Not_Corrupt_Escaped_Brackets_When_Highlighting()
         {
             // Given
             var value = "MSFT-Provisioning-01[[Prod]] (guid-2)";
@@ -170,26 +161,25 @@ public sealed class AnsiMarkupTests
 
             // Then
             // The result should be valid markup that can be parsed without throwing
-            var exception = Record.Exception(() => AnsiMarkup.Parse(result));
-            exception.ShouldBeNull();
+            await Assert.That(() => AnsiMarkup.Parse(result)).ThrowsNothing();
         }
 
         [Test]
         [Arguments("Hello [[World]]", "World", "Hello [[[bold on yellow]World[/]]]")]
         [Arguments("[[Prod]] Service", "Prod", "[[[bold on yellow]Prod[/]]] Service")]
         [Arguments("Item [[A]] and [[B]]", "A", "Item [[[bold on yellow]A[/]]] and [[B]]")]
-        public void Should_Produce_Valid_Markup_With_Escaped_Brackets(
+        public async Task Should_Produce_Valid_Markup_With_Escaped_Brackets(
             string value, string searchText, string expected)
         {
             // Given, When
             var result = AnsiMarkup.Highlight(value, searchText, _highlightStyle);
 
             // Then
-            result.ShouldBe(expected);
+            await Assert.That(result).IsEqualTo(expected);
         }
 
         [Test]
-        public void Should_Highlight_Text_Adjacent_To_Escaped_Brackets()
+        public async Task Should_Highlight_Text_Adjacent_To_Escaped_Brackets()
         {
             // Given
             var value = "MSFT[[Prod]]Service";
@@ -199,13 +189,12 @@ public sealed class AnsiMarkupTests
             var result = AnsiMarkup.Highlight(value, searchText, _highlightStyle);
 
             // Then
-            var exception = Record.Exception(() => AnsiMarkup.Parse(result));
-            exception.ShouldBeNull();
-            result.ShouldBe("[bold on yellow]MSFT[/][[Prod]]Service");
+            await Assert.That(() => AnsiMarkup.Parse(result)).ThrowsNothing();
+            await Assert.That(result).IsEqualTo("[bold on yellow]MSFT[/][[Prod]]Service");
         }
 
         [Test]
-        public void Should_Highlight_Text_After_Escaped_Brackets()
+        public async Task Should_Highlight_Text_After_Escaped_Brackets()
         {
             // Given
             var value = "[[Dev]] Environment";
@@ -215,16 +204,15 @@ public sealed class AnsiMarkupTests
             var result = AnsiMarkup.Highlight(value, searchText, _highlightStyle);
 
             // Then
-            var exception = Record.Exception(() => AnsiMarkup.Parse(result));
-            exception.ShouldBeNull();
-            result.ShouldBe("[[Dev]] [bold on yellow]Env[/]ironment");
+            await Assert.That(() => AnsiMarkup.Parse(result)).ThrowsNothing();
+            await Assert.That(result).IsEqualTo("[[Dev]] [bold on yellow]Env[/]ironment");
         }
     }
 
     public sealed class TheWriteMethod
     {
         [Test]
-        public void Should_Escape_Markup_Blocks_As_Expected()
+        public async Task Should_Escape_Markup_Blocks_As_Expected()
         {
             // Given
             var fixture = new AnsiFixture();
@@ -233,14 +221,13 @@ public sealed class AnsiMarkupTests
             fixture.Markup.Write("Hello [[ World ]] !");
 
             // Then
-            fixture.Output
-                .ShouldBe("Hello [ World ] !");
+            await Assert.That(fixture.Output).IsEqualTo("Hello [ World ] !");
         }
 
         [Test]
         [Arguments("[yellow]Hello[/]", "\e[93mHello\e[0m")]
         [Arguments("[yellow]Hello [italic]World[/]![/]", "\e[93mHello \e[0m\e[3;93mWorld\e[0m\e[93m!\e[0m")]
-        public void Should_Output_Expected_Ansi_For_Markup(string text, string expected)
+        public async Task Should_Output_Expected_Ansi_For_Markup(string text, string expected)
         {
             // Given
             var fixture = new AnsiFixture();
@@ -250,12 +237,11 @@ public sealed class AnsiMarkupTests
             fixture.Markup.Write(text);
 
             // Then
-            fixture.Output
-                .ShouldBe(expected);
+            await Assert.That(fixture.Output).IsEqualTo(expected);
         }
 
         [Test]
-        public void Should_Output_Expected_Ansi_For_Link_With_Url_And_Text()
+        public async Task Should_Output_Expected_Ansi_For_Link_With_Url_And_Text()
         {
             // Given
             var fixture = new AnsiFixture();
@@ -264,12 +250,12 @@ public sealed class AnsiMarkupTests
             fixture.Markup.Write("[link=https://patriksvensson.se]Click to visit my blog[/]");
 
             // Then
-            fixture.Output.ShouldMatch(
+            await Assert.That(fixture.Output).Matches(
                 "\e]8;id=[0-9]*;https:\\/\\/patriksvensson\\.se\e\\\\Click to visit my blog\e]8;;\e\\\\");
         }
 
         [Test]
-        public void Should_Output_Expected_Ansi_For_Link_With_Only_Url()
+        public async Task Should_Output_Expected_Ansi_For_Link_With_Only_Url()
         {
             // Given
             var fixture = new AnsiFixture();
@@ -278,12 +264,12 @@ public sealed class AnsiMarkupTests
             fixture.Markup.Write("[link]https://patriksvensson.se[/]");
 
             // Then
-            fixture.Output.ShouldMatch(
+            await Assert.That(fixture.Output).Matches(
                 "\e]8;id=[0-9]*;https:\\/\\/patriksvensson\\.se\e\\\\https:\\/\\/patriksvensson\\.se\e]8;;\e\\\\");
         }
 
         [Test]
-        public void Should_Output_Expected_Ansi_For_Link_With_Bracket_In_Url_Only()
+        public async Task Should_Output_Expected_Ansi_For_Link_With_Bracket_In_Url_Only()
         {
             // Given
             var fixture = new AnsiFixture();
@@ -293,12 +279,12 @@ public sealed class AnsiMarkupTests
             fixture.Markup.Write($"[link]{AnsiMarkup.Escape(Path)}[/]");
 
             // Then
-            fixture.Output.ShouldMatch(
+            await Assert.That(fixture.Output).Matches(
                 "\e]8;id=[0-9]*;file:\\/\\/c:\\/temp\\/\\[x\\].txt\e\\\\file:\\/\\/c:\\/temp\\/\\[x\\].txt\e]8;;\e\\\\");
         }
 
         [Test]
-        public void Should_Output_Expected_Ansi_For_Link_With_Bracket_In_Url()
+        public async Task Should_Output_Expected_Ansi_For_Link_With_Bracket_In_Url()
         {
             // Given
             var fixture = new AnsiFixture();
@@ -309,13 +295,13 @@ public sealed class AnsiMarkupTests
             fixture.Markup.Write($"[link={escapedPath}]{escapedPath}[/]");
 
             // Then
-            fixture.Output.ShouldMatch(
+            await Assert.That(fixture.Output).Matches(
                 "\e]8;id=[0-9]*;file:\\/\\/c:\\/temp\\/\\[x\\].txt\e\\\\file:\\/\\/c:\\/temp\\/\\[x\\].txt\e]8;;\e\\\\");
         }
 
         [Test]
         [Arguments("[yellow]Hello [[ World[/]", "\e[93mHello [ World\e[0m")]
-        public void Should_Be_Able_To_Escape_Tags(string text, string expected)
+        public async Task Should_Be_Able_To_Escape_Tags(string text, string expected)
         {
             // Given
             var fixture = new AnsiFixture();
@@ -325,8 +311,7 @@ public sealed class AnsiMarkupTests
             fixture.Markup.Write(text);
 
             // Then
-            fixture.Output
-                .ShouldBe(expected);
+            await Assert.That(fixture.Output).IsEqualTo(expected);
         }
     }
 }

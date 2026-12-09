@@ -1,4 +1,4 @@
-﻿// Copyright (c) Chris Pulman. All rights reserved.
+// Copyright (c) Chris Pulman. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 namespace Spectre.Console.Rx.Internal;
@@ -9,7 +9,9 @@ namespace Spectre.Console.Rx.Internal;
 internal class SpectreConsoleSynchronizationContext : SynchronizationContext, IDisposable
 {
     private readonly SpectreConsoleMessageQueue<Message> _messageQueue = new();
+    private readonly object _lifetimeGate = new();
     private int _stopped = 1;
+    private int _running;
     private bool _disposedValue;
 
     /// <summary>
@@ -17,7 +19,17 @@ internal class SpectreConsoleSynchronizationContext : SynchronizationContext, ID
     /// </summary>
     /// <param name="d">The delegate to execute.</param>
     /// <param name="state">The state associated with the message.</param>
-    public override void Post(SendOrPostCallback d, object? state) => _messageQueue.Post(new Message(d, state));
+    public override void Post(SendOrPostCallback d, object? state)
+    {
+        lock (_lifetimeGate)
+        {
+            // Delayed sequencer work may arrive after the owning scheduler has shut down.
+            if (!_disposedValue)
+            {
+                _messageQueue.Post(new Message(d, state));
+            }
+        }
+    }
 
     /// <summary>
     /// Sends a message and waits for completion.
@@ -46,6 +58,7 @@ internal class SpectreConsoleSynchronizationContext : SynchronizationContext, ID
     [SuppressMessage("Roslynator", "RCS1231:Make parameter ref read-only.", Justification = "Netstandard does not support")]
     public void Start(CancellationToken cancellationToken)
     {
+        Interlocked.Exchange(ref _running, 1);
         Interlocked.Exchange(ref _stopped, 0);
         Message msg;
         try
@@ -74,6 +87,7 @@ internal class SpectreConsoleSynchronizationContext : SynchronizationContext, ID
         finally
         {
             Interlocked.Exchange(ref _stopped, 1);
+            CompleteLoop();
         }
     }
 
@@ -82,6 +96,7 @@ internal class SpectreConsoleSynchronizationContext : SynchronizationContext, ID
     /// </summary>
     public void Start()
     {
+        Interlocked.Exchange(ref _running, 1);
         Interlocked.Exchange(ref _stopped, 0);
         Message msg;
         try
@@ -109,6 +124,7 @@ internal class SpectreConsoleSynchronizationContext : SynchronizationContext, ID
         finally
         {
             Interlocked.Exchange(ref _stopped, 1);
+            CompleteLoop();
         }
     }
 
@@ -155,10 +171,27 @@ internal class SpectreConsoleSynchronizationContext : SynchronizationContext, ID
             if (disposing)
             {
                 Stop();
+                lock (_lifetimeGate)
+                {
+                    _disposedValue = true;
+                    if (Volatile.Read(ref _running) == 0)
+                    {
+                        _messageQueue.Dispose();
+                    }
+                }
+            }
+        }
+    }
+
+    private void CompleteLoop()
+    {
+        lock (_lifetimeGate)
+        {
+            Interlocked.Exchange(ref _running, 0);
+            if (_disposedValue)
+            {
                 _messageQueue.Dispose();
             }
-
-            _disposedValue = true;
         }
     }
 

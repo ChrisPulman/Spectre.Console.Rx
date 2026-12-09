@@ -1,0 +1,10 @@
+<Project>
+  <ItemGroup Condition="'$(SpectreConsoleReactiveVariant)' != 'true'">
+    <Using Include="ReactiveUI" />
+    <Using Include="ReactiveUI.Builder" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(SpectreConsoleReactiveVariant)' == 'true'">
+    <Using Include="ReactiveUI.Reactive" />
+    <Using Include="ReactiveUI.Reactive.Builder" />
+  </ItemGroup>
+</Project>

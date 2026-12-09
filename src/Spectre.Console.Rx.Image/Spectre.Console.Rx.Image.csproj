@@ -1,18 +1,3 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
-  <PropertyGroup>
-    <TargetFrameworks>$(SpectreConsoleTargetFrameworks)</TargetFrameworks>
-    <IsPackable>true</IsPackable>
-    <Description>Render images in Spectre.Console using Magick.NET.</Description>
-    <IsAotCompatible Condition="'$(TargetFramework)' == 'net10.0' Or '$(TargetFramework)' == 'net11.0'">true</IsAotCompatible>
-  </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="Magick.NET-Q8-AnyCPU" />
-    <PackageReference Include="Polyfill" Condition="$(TargetFramework.StartsWith('net4'))" PrivateAssets="All" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Spectre.Console.Rx\Spectre.Console.Rx.csproj" />
-  </ItemGroup>
-
+  <Import Project="Spectre.Console.Rx.Image.props" />
 </Project>

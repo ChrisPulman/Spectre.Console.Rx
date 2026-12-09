@@ -18,7 +18,7 @@ public class OtherUsagesTest
         using var console = new TestConsole();
         console.Write(SpectreConsoleOtherUsages.CreateStudentTable());
 
-        await Verify(console.Output);
+        await ConsoleSnapshot.AssertMatchesAsync<OtherUsagesTest>(console.Output);
     }
 
     /// <summary>Whens the prompting student for age then return error if validation fails.</summary>
@@ -34,7 +34,7 @@ public class OtherUsagesTest
 
         _ = console.Prompt(SpectreConsoleOtherUsages.GetAgeTextPrompt());
 
-        await Verify(console.Output);
+        await ConsoleSnapshot.AssertMatchesAsync<OtherUsagesTest>(console.Output);
     }
 
     /// <summary>Whens the prompting student for hostel then display hotel selection prompt.</summary>
@@ -42,7 +42,7 @@ public class OtherUsagesTest
     [Test]
     public async Task WhenPromptingStudentForHostel_ThenDisplayHotelSelectionPrompt()
     {
-        var console = new TestConsole();
+        using var console = new TestConsole();
         console.Profile.Capabilities.Interactive = true;
         console.Input.PushKey(ConsoleKey.Enter);
 
@@ -65,7 +65,7 @@ public class OtherUsagesTest
         using var console = new TestConsole();
         console.Write(SpectreConsoleOtherUsages.CreateHostelBarChart());
 
-        await Verify(console.Output);
+        await ConsoleSnapshot.AssertMatchesAsync<OtherUsagesTest>(console.Output);
     }
 
     /// <summary>Whens the display fig let is invoked then display figlet.</summary>
@@ -73,9 +73,9 @@ public class OtherUsagesTest
     [Test]
     public async Task WhenDisplayFigLetIsInvoked_ThenDisplayFiglet()
     {
-        var console = new TestConsole().Width(ConsoleWidth);
+        using var console = new TestConsole().Width(ConsoleWidth);
         console.Write(SpectreConsoleOtherUsages.DisplayFiglet());
 
-        await Verify(console.Output);
+        await ConsoleSnapshot.AssertMatchesAsync<OtherUsagesTest>(console.Output);
     }
 }

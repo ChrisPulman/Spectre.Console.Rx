@@ -1,0 +1,29 @@
+<Project>
+
+  <PropertyGroup>
+    <RootNamespace>Spectre.Console.Rx.Testing</RootNamespace>
+    <TargetFrameworks>$(SpectreConsoleTargetFrameworks)</TargetFrameworks>
+    <IsTestProject>false</IsTestProject>
+    <IsPackable>true</IsPackable>
+    <Description>Contains testing utilities for Spectre.Console.</Description>
+    <DisableRepoAnalyzers>true</DisableRepoAnalyzers>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\Spectre.Console.Rx\Spectre.Console.Rx.csproj"
+                      Condition="'$(SpectreConsoleReactiveVariant)' != 'true'" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\Spectre.Console.Rx.Reactive\Spectre.Console.Rx.Reactive.csproj"
+                      Condition="'$(SpectreConsoleReactiveVariant)' == 'true'" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$(TargetFramework.StartsWith('net4'))">
+    <PackageReference Include="Polyfill" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(SpectreConsoleReactiveVariant)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)**/*.cs"
+             Exclude="$(MSBuildThisFileDirectory)bin/**;$(MSBuildThisFileDirectory)obj/**"
+             Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

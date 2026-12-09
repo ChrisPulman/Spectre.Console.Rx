@@ -4,11 +4,11 @@
 
 using System;
 using System.Collections.Generic;
-using System.Reactive;
-using System.Reactive.Linq;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Threading;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using Spectre.Console.Rx;
 
 namespace Progress;
@@ -16,6 +16,18 @@ namespace Progress;
 /// <summary>Demonstrates reactive progress updates.</summary>
 public static class Program
 {
+    /// <summary>The smoke test timeout.</summary>
+    private const int SmokeTimeoutSeconds = 15;
+
+    /// <summary>The normal execution timeout.</summary>
+    private const int NormalTimeoutSeconds = 120;
+
+    /// <summary>The smoke update interval.</summary>
+    private const int SmokeIntervalMilliseconds = 10;
+
+    /// <summary>The deterministic smoke increment.</summary>
+    private const int SmokeIncrement = 25;
+
     /// <summary>The minimum task increment.</summary>
     private const int MinimumTaskIncrement = 2;
 
@@ -41,9 +53,11 @@ public static class Program
     private const int TaskCount = 5;
 
     /// <summary>Defines the entry point of the application.</summary>
+    /// <param name="args">Command line arguments, including --smoke-test.</param>
     /// <exception cref="InvalidOperationException">Thrown when <c>error is not null</c>.</exception>
-    public static void Main()
+    public static void Main(string[] args)
     {
+        var smokeTest = Array.Exists(args, static arg => arg == "--smoke-test");
         AnsiConsole.MarkupLine("[yellow]Initializing warp drive[/]...");
         using var completed = new ManualResetEventSlim(false);
         Exception? error = null;
@@ -53,39 +67,39 @@ public static class Program
             .ObserveOn(AnsiConsoleRx.Scheduler)
             .SelectMany(ctx =>
             {
-                var tasks = CreateTasks(ctx);
+                var tasks = CreateTasks(ctx, smokeTest);
                 var warpTask = ctx.AddTask("Going to warp", autoStart: false).IsIndeterminate();
 
-                var primaryTasks = Observable
-                    .Interval(TimeSpan.FromMilliseconds(ProgressIntervalMilliseconds), AnsiConsoleRx.Scheduler)
+                var primaryTasks = Signal
+                    .Every(TimeSpan.FromMilliseconds(smokeTest ? SmokeIntervalMilliseconds : ProgressIntervalMilliseconds), AnsiConsoleRx.Scheduler)
                     .Do(_ =>
                     {
-                        IncrementTasks(tasks);
+                        IncrementTasks(tasks, smokeTest);
 
-                        if ((RandomNumberGenerator.GetInt32(RandomSampleCount) / RandomResolution) < LogMessageProbability)
+                        if (!smokeTest && (RandomNumberGenerator.GetInt32(RandomSampleCount) / RandomResolution) < LogMessageProbability)
                         {
                             WriteLogMessage();
                         }
                     })
-                    .TakeWhile(_ => !ctx.IsFinished)
-                    .Select(static _ => Unit.Default)
+                    .TakeWhile(_ => !tasks.TrueForAll(static task => task.Task.IsFinished))
+                    .Select(static _ => RxVoid.Default)
                     .IgnoreElements();
 
-                var warpTaskProgress = Observable
-                    .Defer(() =>
+                var warpTaskProgress = Signal
+                    .Lazy(() =>
                     {
                         warpTask.StartTask();
                         _ = warpTask.IsIndeterminate(false);
 
-                        return Observable
-                            .Interval(TimeSpan.FromMilliseconds(ProgressIntervalMilliseconds), AnsiConsoleRx.Scheduler)
-                            .Do(_ => warpTask.Increment(WarpProgressIncrement * (RandomNumberGenerator.GetInt32(RandomSampleCount) / RandomResolution)))
+                        return Signal
+                            .Every(TimeSpan.FromMilliseconds(smokeTest ? SmokeIntervalMilliseconds : ProgressIntervalMilliseconds), AnsiConsoleRx.Scheduler)
+                            .Do(_ => warpTask.Increment(smokeTest ? SmokeIncrement : WarpProgressIncrement * (RandomNumberGenerator.GetInt32(RandomSampleCount) / RandomResolution)))
                             .TakeWhile(_ => !warpTask.IsFinished)
-                            .Select(static _ => Unit.Default)
+                            .Select(static _ => RxVoid.Default)
                             .IgnoreElements();
                     });
 
-                var done = Observable.Start(static () => WriteLogMessage("[green]Done![/]"), AnsiConsoleRx.Scheduler);
+                var done = Signal.Start(static () => WriteLogMessage("[green]Done![/]"), AnsiConsoleRx.Scheduler);
 
                 return primaryTasks
                     .Concat(warpTaskProgress)
@@ -101,33 +115,53 @@ public static class Program
                 },
                 completed.Set);
 
-        completed.Wait();
+        WaitForCompletion(completed, smokeTest);
 
         if (error is not null)
         {
             throw new InvalidOperationException("Progress example failed.", error);
         }
+
+        AnsiConsole.MarkupLine("ProgressExample initialized.");
+    }
+
+    /// <summary>Waits for completion within the selected time limit.</summary>
+    /// <param name="completed">The completion signal.</param>
+    /// <param name="smokeTest">Whether to use the smoke test time limit.</param>
+    /// <exception cref="TimeoutException">The example did not complete within its time limit.</exception>
+    private static void WaitForCompletion(ManualResetEventSlim completed, bool smokeTest)
+    {
+        if (!completed.Wait(TimeSpan.FromSeconds(smokeTest ? SmokeTimeoutSeconds : NormalTimeoutSeconds)))
+        {
+            throw new TimeoutException("Progress example did not complete.");
+        }
     }
 
     /// <summary>Advances each primary task by a random fraction of its increment.</summary>
     /// <param name="tasks">The tasks and maximum increments.</param>
-    private static void IncrementTasks(List<(ProgressTask Task, int Delay)> tasks)
+    /// <param name="smokeTest">Whether to use deterministic increments.</param>
+    private static void IncrementTasks(List<(ProgressTask Task, int Delay)> tasks, bool smokeTest)
     {
         foreach (var (task, increment) in tasks)
         {
-            task.Increment((RandomNumberGenerator.GetInt32(RandomSampleCount) / RandomResolution) * increment);
+            task.Increment(smokeTest ? SmokeIncrement : (RandomNumberGenerator.GetInt32(RandomSampleCount) / RandomResolution) * increment);
         }
     }
 
     /// <summary>Creates the primary progress tasks.</summary>
     /// <param name="context">The active progress context.</param>
+    /// <param name="smokeTest">Whether to use deterministic descriptions.</param>
     /// <returns>The tasks with their increments.</returns>
-    private static List<(ProgressTask Task, int Delay)> CreateTasks(ProgressContext context)
+    private static List<(ProgressTask Task, int Delay)> CreateTasks(ProgressContext context, bool smokeTest)
     {
         var tasks = new List<(ProgressTask, int)>();
         while (tasks.Count < TaskCount)
         {
-            if (DescriptionGenerator.TryGenerate(out var name))
+            if (smokeTest)
+            {
+                tasks.Add((context.AddTask($"Preparing subsystem {tasks.Count + 1}"), MinimumTaskIncrement));
+            }
+            else if (DescriptionGenerator.TryGenerate(out var name))
             {
                 tasks.Add((context.AddTask(name), RandomNumberGenerator.GetInt32(MinimumTaskIncrement, MaximumTaskIncrement)));
             }

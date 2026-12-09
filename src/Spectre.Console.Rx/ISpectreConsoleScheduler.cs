@@ -1,7 +1,5 @@
-﻿// Copyright (c) Chris Pulman. All rights reserved.
+// Copyright (c) Chris Pulman. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
-
-using System.Reactive.Concurrency;
 
 namespace Spectre.Console.Rx;
 
@@ -9,7 +7,7 @@ namespace Spectre.Console.Rx;
 /// ISpectreConsoleScheduler.
 /// </summary>
 /// <seealso cref="IDisposable" />
-public interface ISpectreConsoleScheduler : IScheduler, IStopwatchProvider, IServiceProvider, IDisposable
+public interface ISpectreConsoleScheduler : ISequencer, IStopwatchProvider, IServiceProvider, IDisposable
 {
     /// <summary>
     /// Gets a value indicating whether this instance is running.

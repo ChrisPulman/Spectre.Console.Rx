@@ -1,9 +1,6 @@
 // Copyright (c) Chris Pulman. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using System.Reactive.Linq;
-using System.Reactive.Disposables;
-using ReactiveUI.Reactive;
 using Spectre.Console.Rx.Rendering;
 
 namespace Spectre.Console.Rx.ReactiveUI;
@@ -41,7 +38,7 @@ public abstract class ReactiveConsoleView<TViewModel> : IViewFor<TViewModel>
     /// <param name="intercept">Whether to intercept the key press.</param>
     /// <returns>An observable sequence of key presses.</returns>
     protected static IObservable<ConsoleKeyInfo> ReadKeys(CancellationToken ct, bool intercept = true) =>
-        Observable.Create<ConsoleKeyInfo>(observer =>
+        Signal.Create<ConsoleKeyInfo>(observer =>
         {
             var gate = new object();
             var source = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -114,7 +111,7 @@ public abstract class ReactiveConsoleView<TViewModel> : IViewFor<TViewModel>
                 }
             });
 
-            return Disposable.Create(CancelSource);
+            return new ActionDisposable(CancelSource);
         });
 
     /// <summary>

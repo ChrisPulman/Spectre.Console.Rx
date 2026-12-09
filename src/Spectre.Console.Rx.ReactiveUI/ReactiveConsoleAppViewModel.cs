@@ -1,9 +1,7 @@
 // Copyright (c) Chris Pulman. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using System.Reactive.Linq;
 using System.Runtime.CompilerServices;
-using ReactiveUI.Reactive;
 
 namespace Spectre.Console.Rx.ReactiveUI;
 
@@ -87,7 +85,7 @@ public class ReactiveConsoleAppViewModel(RoutingState? router = null) : Reactive
         using var subscription = Router.CurrentViewModel
             .StartWith(Router.GetCurrentViewModel())
             .DistinctUntilChanged(ReferenceRouteComparer.Instance)
-            .Select(route => Observable.FromAsync(async () =>
+            .Select(route => Signal.FromAsync(async () =>
             {
                 try
                 {
@@ -97,13 +95,15 @@ public class ReactiveConsoleAppViewModel(RoutingState? router = null) : Reactive
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
                     completion.TrySetResult(null);
-                    return;
+                    return RxVoid.Default;
                 }
 
                 if (route is null)
                 {
                     completion.TrySetResult(null);
                 }
+
+                return RxVoid.Default;
             }))
             .Concat()
             .Subscribe(

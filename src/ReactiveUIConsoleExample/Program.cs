@@ -2,19 +2,13 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reactive;
-using System.Reactive.Linq;
 using System.Threading;
-using ReactiveUI.Reactive;
-using ReactiveUI.Reactive.Builder;
 using ReactiveUIConsoleExample.ViewModels;
 using ReactiveUIConsoleExample.Views;
 using Spectre.Console.Rx;
 using Spectre.Console.Rx.ReactiveUI;
 
 const int CommandTimeoutSeconds = 5;
-
-const int SmokeRenderMilliseconds = 100;
 
 _ = RxAppBuilder
     .CreateReactiveUIBuilder()
@@ -23,54 +17,24 @@ _ = RxAppBuilder
 
 var smokeTest = args.Contains("--smoke-test", StringComparer.OrdinalIgnoreCase);
 
-var interactive = AnsiConsole.Profile.Capabilities.Interactive;
+var interactive = AnsiConsole.Profile.Capabilities.Interactive && !System.Console.IsInputRedirected && !System.Console.IsOutputRedirected;
 
 if (smokeTest)
 {
     var smokeApp = new AppViewModel();
     smokeApp.NavigateToLogin();
 
-    if (smokeApp.Router.GetCurrentViewModel() is not LoginViewModel)
+    if (smokeApp.Router.GetCurrentViewModel() is not LoginViewModel smokeLogin)
     {
         throw new InvalidOperationException("ReactiveUI routing did not initialize the login route.");
     }
 
-    var submitApp = new AppViewModel();
-    var submitLogin = new LoginViewModel(submitApp);
-    submitLogin.UserName = "demo";
-    submitLogin.Password = "password";
-
-    using var submitCompleted = new ManualResetEventSlim(false);
-    Exception? submitError = null;
-    using var submitSubscription = submitLogin.Login.Execute().Subscribe(
-        static _ => { },
-        ex =>
-        {
-            submitError = ex;
-            submitCompleted.Set();
-        },
-        submitCompleted.Set);
-
-    if (!submitCompleted.Wait(TimeSpan.FromSeconds(CommandTimeoutSeconds)))
-    {
-        throw new TimeoutException("ReactiveUI login command did not complete.");
-    }
-
-    if (submitError is not null)
-    {
-        throw new InvalidOperationException("ReactiveUI login command failed.", submitError);
-    }
-
-    if (submitApp.Router.GetCurrentViewModel() is not MainViewModel)
-    {
-        throw new InvalidOperationException("ReactiveUI login did not navigate to the main route.");
-    }
-
-    var completedByRoute = false;
-    using var renderCancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(SmokeRenderMilliseconds));
-    using var routeCompleted = new ManualResetEventSlim(false);
-    Exception? routeError = null;
-
+    smokeLogin.UserName = "demo [user]";
+    smokeLogin.Password = "password";
+    var renderedLogin = false;
+    var renderedMain = false;
+    var routeCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    using var smokeCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(CommandTimeoutSeconds));
     using var routeSubscription = SubscribeRoutes(
         smokeApp,
         current =>
@@ -78,40 +42,35 @@ if (smokeTest)
             switch (current)
             {
                 case LoginViewModel login:
-                    return Observable
-                        .FromAsync(() => ReactiveConsoleAppViewModel.RenderViewAsync<LoginView, LoginViewModel>(login, renderCancellation.Token))
-                        .Do(_ => smokeApp.Exit())
-                        .Select(static _ => Unit.Default);
+                {
+                    renderedLogin = true;
+                    var view = new LoginView { ViewModel = login, KeySource = LoginKeys };
+                    return FromRenderAsync(() => view.RenderAsync(smokeCancellation.Token));
+                }
+
+                case MainViewModel main:
+                {
+                    renderedMain = true;
+                    var view = new MainView { ViewModel = main, KeySource = ExitKeys };
+                    return FromRenderAsync(() => view.RenderAsync(smokeCancellation.Token));
+                }
+
                 case null:
                 {
-                    completedByRoute = true;
-                    routeCompleted.Set();
-                    return Observable.Return(Unit.Default);
+                    _ = routeCompleted.TrySetResult();
+                    return Signal.Return(RxVoid.Default);
                 }
 
                 default:
-                    return Observable.Return(Unit.Default);
+                    throw new InvalidOperationException("ReactiveUI routing selected an unexpected route.");
             }
         },
-        ex =>
-        {
-            routeError = ex;
-            routeCompleted.Set();
-        });
+        ex => routeCompleted.TrySetException(ex));
 
-    if (!routeCompleted.Wait(TimeSpan.FromSeconds(CommandTimeoutSeconds)))
+    await routeCompleted.Task.WaitAsync(TimeSpan.FromSeconds(CommandTimeoutSeconds));
+    if (!renderedLogin || !renderedMain || smokeApp.Router.GetCurrentViewModel() is not null)
     {
-        throw new TimeoutException("ReactiveUI routing did not complete after the smoke render.");
-    }
-
-    if (routeError is not null)
-    {
-        throw new InvalidOperationException("ReactiveUI routing failed during the smoke render.", routeError);
-    }
-
-    if (!completedByRoute)
-    {
-        throw new InvalidOperationException("ReactiveUI routing did not complete after the smoke render.");
+        throw new InvalidOperationException("ReactiveUI scripted login and exit workflow did not complete.");
     }
 
     AnsiConsole.WriteLine("ReactiveUIConsoleExample initialized.");
@@ -123,6 +82,14 @@ if (!interactive)
     AnsiConsole.WriteLine("ReactiveUIConsoleExample requires an interactive terminal. Use --smoke-test for non-interactive verification.");
     return;
 }
+
+using var appCancellation = new CancellationTokenSource();
+
+System.Console.CancelKeyPress += (_, eventArgs) =>
+{
+    eventArgs.Cancel = true;
+    appCancellation.Cancel();
+};
 
 var app = new AppViewModel();
 
@@ -137,16 +104,12 @@ using var appSubscription = SubscribeRoutes(
     current =>
         current switch
         {
-            LoginViewModel login => Observable
-                .FromAsync(() => ReactiveConsoleAppViewModel.RenderViewAsync<LoginView, LoginViewModel>(login))
-                .Select(static _ => Unit.Default),
-            MainViewModel main => Observable
-                .FromAsync(() => ReactiveConsoleAppViewModel.RenderViewAsync<MainView, MainViewModel>(main))
-                .Select(static _ => Unit.Default),
-            _ => Observable.Defer(() =>
+            LoginViewModel login => FromRenderAsync(() => ReactiveConsoleAppViewModel.RenderViewAsync<LoginView, LoginViewModel>(login, appCancellation.Token)),
+            MainViewModel main => FromRenderAsync(() => ReactiveConsoleAppViewModel.RenderViewAsync<MainView, MainViewModel>(main, appCancellation.Token)),
+            _ => Signal.Defer(() =>
             {
                 completed.Set();
-                return Observable.Return(Unit.Default);
+                return Signal.Return(RxVoid.Default);
             }),
         },
     ex =>
@@ -155,7 +118,14 @@ using var appSubscription = SubscribeRoutes(
         completed.Set();
     });
 
-completed.Wait();
+try
+{
+    completed.Wait(appCancellation.Token);
+}
+catch (OperationCanceledException) when (appCancellation.IsCancellationRequested)
+{
+    return;
+}
 
 if (error is not null)
 {
@@ -164,14 +134,29 @@ if (error is not null)
 
 static IDisposable SubscribeRoutes(
     AppViewModel app,
-    Func<IRoutableViewModel?, IObservable<Unit>> renderRoute,
+    Func<IRoutableViewModel?, IObservable<RxVoid>> renderRoute,
     Action<Exception> onError) => app.Router.CurrentViewModel
         .StartWith(app.Router.GetCurrentViewModel())
         .DistinctUntilChanged()
-        .Select(route => Observable.Defer(() =>
+        .Select(route => Signal.Defer(() =>
         {
             AnsiConsole.Clear();
             return renderRoute(route);
         }))
         .Concat()
-        .Subscribe(static _ => { }, onError);
+        .SubscribePrimitives(static _ => { }, onError);
+
+static IObservable<RxVoid> FromRenderAsync(Func<Task> render) => Signal.FromAsync(async () =>
+{
+    await render().ConfigureAwait(false);
+    return RxVoid.Default;
+});
+
+static IObservable<ConsoleKeyInfo> LoginKeys(CancellationToken ct) => new[]
+{
+    new ConsoleKeyInfo('\r', ConsoleKey.Enter, false, false, false),
+    new ConsoleKeyInfo('\r', ConsoleKey.Enter, false, false, false),
+}.ToObservable(ct);
+
+static IObservable<ConsoleKeyInfo> ExitKeys(CancellationToken _) =>
+    Signal.Return(new ConsoleKeyInfo('\u001b', ConsoleKey.Escape, false, false, false));

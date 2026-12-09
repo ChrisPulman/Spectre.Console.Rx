@@ -2,10 +2,6 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reactive;
-using System.Reactive.Threading.Tasks;
-using ReactiveUI.Reactive;
-
 namespace ReactiveUIConsoleExample.ViewModels;
 
 /// <summary>Provides login credentials and navigation commands.</summary>
@@ -20,7 +16,7 @@ public sealed class LoginViewModel : ReactiveObject, IRoutableViewModel
     {
         HostScreen = host;
 
-        var canLogin = this.WhenAnyValue(x => x.UserName, x => x.Password, static (u, p) => !string.IsNullOrWhiteSpace(u) && !string.IsNullOrWhiteSpace(p));
+        var canLogin = this.WhenAnyValue(static x => x.UserName, static x => x.Password, static (u, p) => !string.IsNullOrWhiteSpace(u) && !string.IsNullOrWhiteSpace(p));
 
         Login = ReactiveCommand.CreateFromTask(
             () => SubmitAsync(UserName, Password),
@@ -67,13 +63,13 @@ public sealed class LoginViewModel : ReactiveObject, IRoutableViewModel
     /// <value>
     /// The login.
     /// </value>
-    public ReactiveCommand<Unit, Unit> Login { get; }
+    public ReactiveCommand<RxVoid, RxVoid> Login { get; }
 
     /// <summary>Gets the exit.</summary>
     /// <value>
     /// The exit.
     /// </value>
-    public ReactiveCommand<Unit, Unit> Exit { get; }
+    public ReactiveCommand<RxVoid, RxVoid> Exit { get; }
 
     /// <summary>Submits credentials and navigates to the main view.</summary>
     /// <param name="userName">The user name.</param>

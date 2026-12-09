@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <SpectreConsoleReactiveVariant>true</SpectreConsoleReactiveVariant>
+    <DefineConstants>$(DefineConstants);REACTIVE_SHIM</DefineConstants>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+  <Import Project="..\Spectre.Console.Rx.ReactiveUI\Spectre.Console.Rx.ReactiveUI.props" />
+</Project>

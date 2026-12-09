@@ -8,12 +8,12 @@ public sealed class ColorSystemTests
     [Arguments(ColorSystem.Standard, ColorSystemSupport.Standard)]
     [Arguments(ColorSystem.EightBit, ColorSystemSupport.EightBit)]
     [Arguments(ColorSystem.TrueColor, ColorSystemSupport.TrueColor)]
-    public void Should_Be_Analog_To_ColorSystemSupport(ColorSystem colors, ColorSystemSupport support)
+    public async Task Should_Be_Analog_To_ColorSystemSupport(ColorSystem colors, ColorSystemSupport support)
     {
         // Given, When
         var result = (int)colors;
 
         // Then
-        result.ShouldBe((int)support);
+        await Assert.That(result).IsEqualTo((int)support);
     }
 }
