@@ -1,9 +1,6 @@
 // Copyright (c) Chris Pulman. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using System.Reactive.Disposables;
-using System.Reactive.Linq;
-
 namespace Spectre.Console.Rx;
 
 /// <summary>
@@ -75,19 +72,20 @@ public static class ReactiveConsoleObservableExtensions
 
         var completion = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var cancellation = ct.Register(() => completion.TrySetCanceled(ct));
-        using var subscription = new SerialDisposable();
+        using var subscription = new MultipleDisposable();
 
-        subscription.Disposable = source
-            .Select(context => Observable.FromAsync(async innerCt =>
+        subscription.Add(source
+            .Select(context => Signal.FromAsync(async innerCt =>
             {
                 using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, innerCt);
                 await onNext(context, linked.Token).ConfigureAwait(false);
+                return RxVoid.Default;
             }))
             .Concat()
             .Subscribe(
                 _ => { },
                 ex => completion.TrySetException(ex),
-                () => completion.TrySetResult(null));
+                () => completion.TrySetResult(null)));
 
         await completion.Task.ConfigureAwait(false);
     }

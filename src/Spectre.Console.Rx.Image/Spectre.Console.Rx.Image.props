@@ -1,0 +1,27 @@
+<Project>
+
+  <PropertyGroup>
+    <RootNamespace>Spectre.Console.Rx.Image</RootNamespace>
+    <TargetFrameworks>$(SpectreConsoleTargetFrameworks)</TargetFrameworks>
+    <IsPackable>true</IsPackable>
+    <Description>Render images in Spectre.Console using Magick.NET.</Description>
+    <IsAotCompatible Condition="'$(TargetFramework)' == 'net10.0' Or '$(TargetFramework)' == 'net11.0'">true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" />
+    <PackageReference Include="Polyfill" Condition="$(TargetFramework.StartsWith('net4'))" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\Spectre.Console.Rx\Spectre.Console.Rx.csproj"
+                      Condition="'$(SpectreConsoleReactiveVariant)' != 'true'" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\Spectre.Console.Rx.Reactive\Spectre.Console.Rx.Reactive.csproj"
+                      Condition="'$(SpectreConsoleReactiveVariant)' == 'true'" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(SpectreConsoleReactiveVariant)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)**/*.cs"
+             Exclude="$(MSBuildThisFileDirectory)bin/**;$(MSBuildThisFileDirectory)obj/**"
+             Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

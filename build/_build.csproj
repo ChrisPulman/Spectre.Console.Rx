@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageDownload Include="nbgv" Version="[3.9.50]" />
+    <PackageDownload Include="nbgv" Version="[3.10.94]" />
   </ItemGroup>
 
 </Project>

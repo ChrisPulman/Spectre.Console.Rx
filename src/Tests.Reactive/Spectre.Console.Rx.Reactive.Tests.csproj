@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <IsTestingPlatformApplication>true</IsTestingPlatformApplication>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <SpectreConsoleReactiveVariant>true</SpectreConsoleReactiveVariant>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+    <ProjectReference Include="..\Spectre.Console.Rx.Image.Reactive\Spectre.Console.Rx.Image.Reactive.csproj" />
+    <ProjectReference Include="..\Spectre.Console.Rx.Json.Reactive\Spectre.Console.Rx.Json.Reactive.csproj" />
+    <ProjectReference Include="..\Spectre.Console.Rx.ReactiveUI.Reactive\Spectre.Console.Rx.ReactiveUI.Reactive.csproj" />
+    <ProjectReference Include="..\Spectre.Console.Rx.Testing.Reactive\Spectre.Console.Rx.Testing.Reactive.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Tests\AnsiConsoleRxTests.cs;
+                      ..\Tests\AssemblyInfo.cs;
+                      ..\Tests\CanvasImageTests.cs;
+                      ..\Tests\PackageRenderingTests.cs;
+                      ..\Tests\ReactiveConsoleAppViewModelTests.cs;
+                      ..\Tests\ReactiveConsoleInputFlowTests.cs;
+                      ..\Tests\SpectreConsoleSchedulerTests.cs"
+             Link="%(Filename)%(Extension)" />
+    <Using Include="Spectre.Console.Rx" />
+    <Using Include="Spectre.Console.Rx.Testing" />
+    <Using Include="TUnit.Assertions" />
+    <Using Include="TUnit.Core" />
+  </ItemGroup>
+
+  <Import Project="..\PrimitivesUsings.props" />
+  <Import Project="..\ReactiveUIUsings.props" />
+</Project>

@@ -2,10 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reactive;
-using System.Reactive.Linq;
 using System.Runtime.CompilerServices;
-using ReactiveUI.Reactive;
 
 namespace ReactiveUIConsoleExample.ViewModels;
 
@@ -37,14 +34,14 @@ public sealed class MainViewModel : ReactiveObject, IRoutableViewModel
         UserName = userName;
 
         // Dynamic element: a ticking clock
-        _now = Observable.Interval(TimeSpan.FromSeconds(1))
+        _now = Signal.Interval(TimeSpan.FromSeconds(1))
             .Select(_ => clock.GetLocalNow())
             .StartWith(clock.GetLocalNow())
             .ToProperty(this, static vm => vm.Now);
 
         Exit = ReactiveCommand.Create(ExitApplication);
 
-        Back = ReactiveCommand.Create(() => HostScreen.Router.NavigateBack.Execute().Subscribe());
+        Back = ReactiveCommand.Create(() => HostScreen.Router.NavigateBack.Execute().SubscribePrimitives());
     }
 
     /// <summary>Gets a string token representing the current ViewModel, such as 'login' or 'user'.</summary>
@@ -73,13 +70,13 @@ public sealed class MainViewModel : ReactiveObject, IRoutableViewModel
     /// <value>
     /// The exit.
     /// </value>
-    public ReactiveCommand<Unit, Unit> Exit { get; }
+    public ReactiveCommand<RxVoid, RxVoid> Exit { get; }
 
     /// <summary>Gets the back.</summary>
     /// <value>
     /// The back.
     /// </value>
-    public ReactiveCommand<Unit, IDisposable> Back { get; }
+    public ReactiveCommand<RxVoid, IDisposable> Back { get; }
 
     /// <summary>Exits the application by clearing the navigation stack.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

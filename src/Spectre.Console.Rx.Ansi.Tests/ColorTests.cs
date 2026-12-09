@@ -7,7 +7,7 @@ public sealed class ColorTests
         [Test]
         [Arguments("800080")]
         [Arguments("#800080")]
-        public void Should_Consider_Color_And_Color_From_Hex_Equal(string color)
+        public async Task Should_Consider_Color_And_Color_From_Hex_Equal(string color)
         {
             // Given
             var color1 = new Color(128, 0, 128);
@@ -16,13 +16,13 @@ public sealed class ColorTests
             var color2 = Color.FromHex(color);
 
             // Then
-            color2.ShouldBe(color1);
+            await Assert.That(color2).IsEqualTo(color1);
         }
 
         [Test]
         [Arguments("800080")]
         [Arguments("#800080")]
-        public void Should_Consider_Color_And_Color_Try_From_Hex_Equal(string color)
+        public async Task Should_Consider_Color_And_Color_Try_From_Hex_Equal(string color)
         {
             // Given
             var color1 = new Color(128, 0, 128);
@@ -31,8 +31,8 @@ public sealed class ColorTests
             var result = Color.TryFromHex(color, out var color2);
 
             // Then
-            result.ShouldBeTrue();
-            color2.ShouldBe(color1);
+            await Assert.That(result).IsTrue();
+            await Assert.That(color2).IsEqualTo(color1);
         }
 
         [Test]
@@ -41,13 +41,9 @@ public sealed class ColorTests
         [Arguments("#")]
         [Arguments("#80")]
         [Arguments("FOO")]
-        public void Should_Not_Parse_Non_Color_From_Hex(string? input)
+        public async Task Should_Not_Parse_Non_Color_From_Hex(string? input)
         {
-            // Given, When
-            var result = Record.Exception(() => Color.FromHex(input!));
-
-            // Then
-            result.ShouldBeAssignableTo<Exception>();
+            await Assert.That(() => Color.FromHex(input!)).ThrowsException();
         }
 
         [Test]
@@ -56,14 +52,14 @@ public sealed class ColorTests
         [Arguments("#")]
         [Arguments("#80")]
         [Arguments("FOO")]
-        public void Should_Not_Parse_Non_Color_Try_From_Hex(string? input)
+        public async Task Should_Not_Parse_Non_Color_Try_From_Hex(string? input)
         {
             // Given, When
             var result = Color.TryFromHex(input!, out var color);
 
             // Then
-            result.ShouldBeFalse();
-            color.ShouldBe(Color.Default);
+            await Assert.That(result).IsFalse();
+            await Assert.That(color).IsEqualTo(Color.Default);
         }
 
         [Test]
@@ -71,7 +67,7 @@ public sealed class ColorTests
         [Arguments("#ffffff")]
         [Arguments("fff")]
         [Arguments("#fff")]
-        public void Should_Parse_3_Digit_Hex_Colors_From_Hex(string color)
+        public async Task Should_Parse_3_Digit_Hex_Colors_From_Hex(string color)
         {
             // Given
             var expected = new Color(255, 255, 255);
@@ -80,11 +76,11 @@ public sealed class ColorTests
             var result = Color.FromHex(color);
 
             // Then
-            result.ShouldBe(expected);
+            await Assert.That(result).IsEqualTo(expected);
         }
 
         [Test]
-        public void Should_Not_Consider_Color_And_Non_Color_Equal()
+        public async Task Should_Not_Consider_Color_And_Non_Color_Equal()
         {
             // Given
             var color1 = new Color(128, 0, 128);
@@ -93,11 +89,11 @@ public sealed class ColorTests
             var result = color1.Equals("Foo");
 
             // Then
-            result.ShouldBeFalse();
+            await Assert.That(result).IsFalse();
         }
 
         [Test]
-        public void Should_Consider_Same_Colors_Equal_By_Component()
+        public async Task Should_Consider_Same_Colors_Equal_By_Component()
         {
             // Given
             var color1 = new Color(128, 0, 128);
@@ -107,11 +103,11 @@ public sealed class ColorTests
             var result = color1.Equals(color2);
 
             // Then
-            result.ShouldBeTrue();
+            await Assert.That(result).IsTrue();
         }
 
         [Test]
-        public void Should_Consider_Same_Known_Colors_Equal()
+        public async Task Should_Consider_Same_Known_Colors_Equal()
         {
             // Given
             var color1 = Color.Cyan1;
@@ -121,11 +117,11 @@ public sealed class ColorTests
             var result = color1.Equals(color2);
 
             // Then
-            result.ShouldBeTrue();
+            await Assert.That(result).IsTrue();
         }
 
         [Test]
-        public void Should_Consider_Known_Color_And_Color_With_Same_Components_Equal()
+        public async Task Should_Consider_Known_Color_And_Color_With_Same_Components_Equal()
         {
             // Given
             var color1 = Color.Cyan1;
@@ -135,11 +131,11 @@ public sealed class ColorTests
             var result = color1.Equals(color2);
 
             // Then
-            result.ShouldBeTrue();
+            await Assert.That(result).IsTrue();
         }
 
         [Test]
-        public void Should_Not_Consider_Different_Colors_Equal()
+        public async Task Should_Not_Consider_Different_Colors_Equal()
         {
             // Given
             var color1 = new Color(128, 0, 128);
@@ -149,11 +145,11 @@ public sealed class ColorTests
             var result = color1.Equals(color2);
 
             // Then
-            result.ShouldBeFalse();
+            await Assert.That(result).IsFalse();
         }
 
         [Test]
-        public void Shourd_Not_Consider_Black_And_Default_Colors_Equal()
+        public async Task Shourd_Not_Consider_Black_And_Default_Colors_Equal()
         {
             // Given
             var color1 = Color.Default;
@@ -163,14 +159,14 @@ public sealed class ColorTests
             var result = color1.Equals(color2);
 
             // Then
-            result.ShouldBeFalse();
+            await Assert.That(result).IsFalse();
         }
     }
 
     public sealed class TheGetHashCodeMethod
     {
         [Test]
-        public void Should_Return_Same_HashCode_For_Same_Colors()
+        public async Task Should_Return_Same_HashCode_For_Same_Colors()
         {
             // Given
             var color1 = new Color(128, 0, 128);
@@ -181,11 +177,11 @@ public sealed class ColorTests
             var hash2 = color2.GetHashCode();
 
             // Then
-            hash1.ShouldBe(hash2);
+            await Assert.That(hash1).IsEqualTo(hash2);
         }
 
         [Test]
-        public void Should_Return_Different_HashCode_For_Different_Colors()
+        public async Task Should_Return_Different_HashCode_For_Different_Colors()
         {
             // Given
             var color1 = new Color(128, 0, 128);
@@ -196,7 +192,7 @@ public sealed class ColorTests
             var hash2 = color2.GetHashCode();
 
             // Then
-            hash1.ShouldNotBe(hash2);
+            await Assert.That(hash1).IsNotEqualTo(hash2);
         }
     }
 
@@ -205,7 +201,7 @@ public sealed class ColorTests
         public sealed class Int32ToColor
         {
             [Test]
-            public void Should_Return_Expected_Color()
+            public async Task Should_Return_Expected_Color()
             {
                 for (var number = 0; number < 255; number++)
                 {
@@ -213,30 +209,24 @@ public sealed class ColorTests
                     var result = (Color)number;
 
                     // Then
-                    result.ShouldBe(Color.FromInt32(number));
+                    await Assert.That(result).IsEqualTo(Color.FromInt32(number));
                 }
             }
 
             [Test]
-            public void Should_Throw_If_Integer_Is_Lower_Than_Zero()
+            public async Task Should_Throw_If_Integer_Is_Lower_Than_Zero()
             {
-                // Given, When
-                var result = Record.Exception(() => _ = (Color)(-1));
-
-                // Then
-                result.ShouldBeOfType<InvalidOperationException>();
-                result.Message.ShouldBe("Color number must be between 0 and 255");
+                await Assert.That(() => (Color)(-1))
+                    .ThrowsExactly<InvalidOperationException>()
+                    .WithMessage("Color number must be between 0 and 255");
             }
 
             [Test]
-            public void Should_Throw_If_Integer_Is_Higher_Than_255()
+            public async Task Should_Throw_If_Integer_Is_Higher_Than_255()
             {
-                // Given, When
-                var result = Record.Exception(() => _ = (Color)256);
-
-                // Then
-                result.ShouldBeOfType<InvalidOperationException>();
-                result.Message.ShouldBe("Color number must be between 0 and 255");
+                await Assert.That(() => (Color)256)
+                    .ThrowsExactly<InvalidOperationException>()
+                    .WithMessage("Color number must be between 0 and 255");
             }
         }
 
@@ -259,13 +249,13 @@ public sealed class ColorTests
             [Arguments(ConsoleColor.Magenta, 13)]
             [Arguments(ConsoleColor.Cyan, 14)]
             [Arguments(ConsoleColor.White, 15)]
-            public void Should_Return_Expected_Color(ConsoleColor color, int expected)
+            public async Task Should_Return_Expected_Color(ConsoleColor color, int expected)
             {
                 // Given, When
                 var result = (Color)color;
 
                 // Then
-                result.ShouldBe(Color.FromInt32(expected));
+                await Assert.That(result).IsEqualTo(Color.FromInt32(expected));
             }
         }
 
@@ -288,13 +278,13 @@ public sealed class ColorTests
             [Arguments(13, ConsoleColor.Magenta)]
             [Arguments(14, ConsoleColor.Cyan)]
             [Arguments(15, ConsoleColor.White)]
-            public void Should_Return_Expected_ConsoleColor_For_Known_Color(int color, ConsoleColor expected)
+            public async Task Should_Return_Expected_ConsoleColor_For_Known_Color(int color, ConsoleColor expected)
             {
                 // Given, When
                 var result = (ConsoleColor)Color.FromInt32(color);
 
                 // Then
-                result.ShouldBe(expected);
+                await Assert.That(result).IsEqualTo(expected);
             }
         }
     }
@@ -302,56 +292,56 @@ public sealed class ColorTests
     public sealed class TheToMarkupMethod
     {
         [Test]
-        public void Should_Return_Expected_Markup_For_Default_Color()
+        public async Task Should_Return_Expected_Markup_For_Default_Color()
         {
             // Given, When
             var result = Color.Default.ToMarkup();
 
             // Then
-            result.ShouldBe("default");
+            await Assert.That(result).IsEqualTo("default");
         }
 
         [Test]
-        public void Should_Return_Expected_Markup_For_Known_Color()
+        public async Task Should_Return_Expected_Markup_For_Known_Color()
         {
             // Given, When
             var result = Color.Red.ToMarkup();
 
             // Then
-            result.ShouldBe("red");
+            await Assert.That(result).IsEqualTo("red");
         }
 
         [Test]
-        public void Should_Return_Expected_Markup_For_Custom_Color()
+        public async Task Should_Return_Expected_Markup_For_Custom_Color()
         {
             // Given, When
             var result = new Color(255, 1, 12).ToMarkup();
 
             // Then
-            result.ShouldBe("#FF010C");
+            await Assert.That(result).IsEqualTo("#FF010C");
         }
     }
 
     public sealed class TheToStringMethod
     {
         [Test]
-        public void Should_Return_Color_Name_For_Known_Colors()
+        public async Task Should_Return_Color_Name_For_Known_Colors()
         {
             // Given, When
             var name = Color.Fuchsia.ToString();
 
             // Then
-            name.ShouldBe("fuchsia");
+            await Assert.That(name).IsEqualTo("fuchsia");
         }
 
         [Test]
-        public void Should_Return_Hex_String_For_Unknown_Colors()
+        public async Task Should_Return_Hex_String_For_Unknown_Colors()
         {
             // Given, When
             var name = new Color(128, 0, 128).ToString();
 
             // Then
-            name.ShouldBe("#800080 (RGB=128,0,128)");
+            await Assert.That(name).IsEqualTo("#800080 (RGB=128,0,128)");
         }
     }
 }

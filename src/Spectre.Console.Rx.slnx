@@ -25,6 +25,7 @@
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="Spectre.Console.Rx.Ansi.Tests/Spectre.Console.Rx.Ansi.Tests.csproj" />
+    <Project Path="Tests.Reactive/Spectre.Console.Rx.Reactive.Tests.csproj" />
     <Project Path="Tests/Using.Spectre.Console.Rx.Tests.csproj" />
   </Folder>
   <Project Path="../build/_build.csproj">
@@ -32,9 +33,14 @@
   </Project>
   <Project Path="Spectre.Console.Rx.Ansi/Spectre.Console.Rx.Ansi.csproj" />
   <Project Path="Spectre.Console.Rx.Image/Spectre.Console.Rx.Image.csproj" />
+  <Project Path="Spectre.Console.Rx.Image.Reactive/Spectre.Console.Rx.Image.Reactive.csproj" />
   <Project Path="Spectre.Console.Rx.Json/Spectre.Console.Rx.Json.csproj" />
+  <Project Path="Spectre.Console.Rx.Json.Reactive/Spectre.Console.Rx.Json.Reactive.csproj" />
   <Project Path="Spectre.Console.Rx.ReactiveUI/Spectre.Console.Rx.ReactiveUI.csproj" />
+  <Project Path="Spectre.Console.Rx.ReactiveUI.Reactive/Spectre.Console.Rx.ReactiveUI.Reactive.csproj" />
   <Project Path="Spectre.Console.Rx.SourceGenerator/Spectre.Console.Rx.SourceGenerator.csproj" />
   <Project Path="Spectre.Console.Rx.Testing/Spectre.Console.Rx.Testing.csproj" />
+  <Project Path="Spectre.Console.Rx.Testing.Reactive/Spectre.Console.Rx.Testing.Reactive.csproj" />
   <Project Path="Spectre.Console.Rx/Spectre.Console.Rx.csproj" />
+  <Project Path="Spectre.Console.Rx.Reactive/Spectre.Console.Rx.Reactive.csproj" />
 </Solution>

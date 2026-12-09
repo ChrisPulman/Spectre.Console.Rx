@@ -10,14 +10,31 @@
 
   <ItemGroup>
     <PackageReference Include="TUnit" />
-    <PackageReference Include="Verify.TUnit" />
+    <None Update="*.verified.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Spectre.Console.Rx.Image\Spectre.Console.Rx.Image.csproj" />
+    <ProjectReference Include="..\Spectre.Console.Rx.Json\Spectre.Console.Rx.Json.csproj" />
     <ProjectReference Include="..\Spectre.Console.Rx.ReactiveUI\Spectre.Console.Rx.ReactiveUI.csproj" />
     <ProjectReference Include="..\Spectre.Console.Rx.Testing\Spectre.Console.Rx.Testing.csproj" />
-    <ProjectReference Include="..\UsingSpectreConsole\UsingSpectreConsole.csproj" />
+    <ProjectReference Include="..\UsingSpectreConsole\UsingSpectreConsole.csproj" OutputItemType="SampleExecutable" />
+    <ProjectReference Include="..\BenchmarkSuite1\BenchmarkSuite1.csproj" ReferenceOutputAssembly="false" OutputItemType="SampleExecutable" />
+    <ProjectReference Include="..\CombinedExample\CombinedExample.csproj" ReferenceOutputAssembly="false" OutputItemType="SampleExecutable" />
+    <ProjectReference Include="..\LiveExample\LiveExample.csproj" ReferenceOutputAssembly="false" OutputItemType="SampleExecutable" />
+    <ProjectReference Include="..\LiveTableExample\LiveTableExample.csproj" ReferenceOutputAssembly="false" OutputItemType="SampleExecutable" />
+    <ProjectReference Include="..\ProgressExample\ProgressExample.csproj" ReferenceOutputAssembly="false" OutputItemType="SampleExecutable" />
+    <ProjectReference Include="..\ProgressThreadExample\ProgressThreadExample.csproj" ReferenceOutputAssembly="false" OutputItemType="SampleExecutable" />
+    <ProjectReference Include="..\ReactiveUIConsoleExample\ReactiveUIConsoleExample.csproj" ReferenceOutputAssembly="false" OutputItemType="SampleExecutable" />
+    <ProjectReference Include="..\StatusExample\StatusExample.csproj" ReferenceOutputAssembly="false" OutputItemType="SampleExecutable" />
   </ItemGroup>
 
+  <Target Name="AddSampleExecutablePaths" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="ResolveProjectReferences">
+    <ItemGroup>
+      <AssemblyMetadata Include="%(SampleExecutable.Filename)" Value="%(SampleExecutable.FullPath)" />
+    </ItemGroup>
+  </Target>
+
+  <Import Project="..\PrimitivesUsings.props" />
+  <Import Project="..\ReactiveUIUsings.props" />
 </Project>

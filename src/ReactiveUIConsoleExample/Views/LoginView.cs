@@ -9,6 +9,7 @@ using Spectre.Console.Rx.ReactiveUI;
 namespace ReactiveUIConsoleExample.Views;
 
 /// <summary>Console login view using Spectre.Console and ReactiveUI, fully reactive.</summary>
+[System.Diagnostics.DebuggerDisplay("Login screen: {ViewModel}")]
 public sealed class LoginView : ReactiveConsoleView<LoginViewModel>
 {
     /// <summary>The animation delay in milliseconds.</summary>
@@ -39,6 +40,9 @@ public sealed class LoginView : ReactiveConsoleView<LoginViewModel>
         Submit = 2,
     }
 
+    /// <summary>Gets the optional key source for scripted demonstrations.</summary>
+    internal Func<CancellationToken, IObservable<ConsoleKeyInfo>>? KeySource { get; init; }
+
     /// <summary>Render the login view and handle user input reactively.</summary>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>A task that completes when the view finishes rendering.</returns>
@@ -65,7 +69,7 @@ public sealed class LoginView : ReactiveConsoleView<LoginViewModel>
                 _ = ctx
                     .Update(AnimationDelay100, () => table.AddColumn("Field"))
                     .Update(AnimationDelay80, () => table.AddColumn("Value"))
-                    .Update(AnimationDelay60, () => table.AddRow(new Markup(FocusLabel("User", 0, state.Focus)), new Markup(state.User)))
+                    .Update(AnimationDelay60, () => table.AddRow(new Markup(FocusLabel("User", 0, state.Focus)), new Text(state.User)))
                     .Update(AnimationDelay60, () => table.AddRow(new Markup(FocusLabel("Pass", 1, state.Focus)), new Markup(Mask(state.Pass))))
                     .Update(AnimationDelay40, () => table.AddRow(Text.Empty, Text.Empty))
                     .Update(AnimationDelay40, () => table.AddRow(new Markup(string.Empty), new Markup("[grey]Enter submit - Tab switch - Esc cancel[/]")));
@@ -84,10 +88,10 @@ public sealed class LoginView : ReactiveConsoleView<LoginViewModel>
                 }
 
                 await using var cancellation = exitCts.Token.UnsafeRegister(static state => ((TaskCompletionSource<LoginResult>)state!).TrySetResult(LoginResult.Cancel), completion);
-                using var keySubscription = ReadKeys(exitCts.Token).Subscribe(
+                using var keySubscription = (KeySource?.Invoke(exitCts.Token) ?? ReadKeys(exitCts.Token)).SubscribePrimitives(
                     key => HandleKey(key, ViewModel, table, ctx, ref state, done, Complete),
-                    _ => completion.TrySetResult(LoginResult.Cancel),
-                    () => completion.TrySetResult(LoginResult.Cancel));
+                    ex => completion.TrySetException(ex),
+                    () => completion.TrySetResult(ct.IsCancellationRequested ? LoginResult.Cancel : LoginResult.Exit));
 
                 result = await completion.Task.ConfigureAwait(false);
                 ctx.IsFinished();
@@ -186,7 +190,7 @@ public sealed class LoginView : ReactiveConsoleView<LoginViewModel>
             {
                 state.User = state.User.Substring(0, state.User.Length - 1);
                 viewModel.UserName = state.User;
-                table.Rows.Update(0, 1, new Markup(state.User));
+                table.Rows.Update(0, 1, new Text(state.User));
             }
             else if (state.Focus == 1 && state.Pass.Length > 0)
             {
@@ -209,7 +213,7 @@ public sealed class LoginView : ReactiveConsoleView<LoginViewModel>
         {
             state.User += ch;
             viewModel.UserName = state.User;
-            table.Rows.Update(0, 1, new Markup(state.User));
+            table.Rows.Update(0, 1, new Text(state.User));
         }
         else
         {

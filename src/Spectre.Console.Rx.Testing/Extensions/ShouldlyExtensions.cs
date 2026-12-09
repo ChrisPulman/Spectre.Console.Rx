@@ -1,7 +1,7 @@
 namespace Spectre.Console.Rx.Testing;
 
 /// <summary>
-/// Provides extensions for testing using the Shouldly-style fluent assertions.
+/// Provides an extension for chaining actions on a test value.
 /// </summary>
 public static class ShouldlyExtensions
 {

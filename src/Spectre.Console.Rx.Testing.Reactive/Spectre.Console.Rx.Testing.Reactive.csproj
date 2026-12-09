@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <SpectreConsoleReactiveVariant>true</SpectreConsoleReactiveVariant>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+  <Import Project="..\Spectre.Console.Rx.Testing\Spectre.Console.Rx.Testing.props" />
+</Project>

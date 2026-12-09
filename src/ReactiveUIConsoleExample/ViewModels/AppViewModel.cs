@@ -12,5 +12,5 @@ public sealed class AppViewModel : ReactiveConsoleAppViewModel
 {
     /// <summary>Navigate to the initial view (Login).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void NavigateToLogin() => Router.Navigate.Execute(new LoginViewModel(this)).Subscribe();
+    public void NavigateToLogin() => Router.Navigate.Execute(new LoginViewModel(this)).SubscribePrimitives();
 }

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using ReactiveUI.Primitives;
 using Spectre.Console.Rx;
 
 namespace UsingSpectreDotConsole;
@@ -95,7 +96,7 @@ public static class SpectreConsoleOtherUsages
             Hostel = AnsiConsole.Prompt(GetHostelSelectionPrompt()),
         };
 
-        AnsiConsole.MarkupLine($"Alright [yellow]{student.FirstName} {student.LastName}[/], welcome!");
+        AnsiConsole.MarkupLine($"Alright [yellow]{student.FirstName?.EscapeMarkup()} {student.LastName?.EscapeMarkup()}[/], welcome!");
 
         return student;
     }
@@ -139,7 +140,7 @@ public static class SpectreConsoleOtherUsages
         var incrementValue = CompletionPercentage / Students.Count;
 
         _ = AnsiConsoleRx.Progress()
-            .Subscribe(ctx =>
+            .SubscribePrimitives(ctx =>
             {
                 var streamingTask = ctx.AddTask("Student Streaming");
 
@@ -147,6 +148,8 @@ public static class SpectreConsoleOtherUsages
                 {
                     streamingTask.Increment(incrementValue);
                 }
+
+                ctx.Complete();
             });
     }
 

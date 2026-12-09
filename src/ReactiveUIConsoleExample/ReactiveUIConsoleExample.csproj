@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="ReactiveUI.Reactive" />
+    <PackageReference Include="ReactiveUI" />
   </ItemGroup>
 
   <ItemGroup>
@@ -18,4 +18,6 @@
     <ProjectReference Include="..\Spectre.Console.Rx\Spectre.Console.Rx.csproj" />
   </ItemGroup>
 
+  <Import Project="..\PrimitivesUsings.props" />
+  <Import Project="..\ReactiveUIUsings.props" />
 </Project>

@@ -4,10 +4,10 @@
 
 using System;
 using System.Collections.Generic;
-using System.Reactive;
-using System.Reactive.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using Spectre.Console.Rx;
 
 namespace Status;
@@ -15,6 +15,9 @@ namespace Status;
 /// <summary>Demonstrates the StatusExample application.</summary>
 public static class Program
 {
+    /// <summary>The maximum finite workflow duration.</summary>
+    private const int CompletionTimeoutSeconds = 60;
+
     /// <summary>Specifies the long delay.</summary>
     private const int LongDelay = 3000;
 
@@ -31,9 +34,11 @@ public static class Program
     private const int WarpStepCount = 9;
 
     /// <summary>Defines the entry point of the application.</summary>
+    /// <param name="args">The command-line arguments.</param>
     /// <exception cref="InvalidOperationException">The example sequence failed.</exception>
-    public static void Main()
+    public static void Main(string[] args)
     {
+        var smokeTest = args.Contains("--smoke-test", StringComparer.OrdinalIgnoreCase);
         using var completed = new ManualResetEventSlim(false);
         Exception? error = null;
 
@@ -42,7 +47,8 @@ public static class Program
                 "[yellow]Initializing warp drive[/]",
                 static p => p.AutoRefresh(true).Spinner(Spinner.Known.Default))
             .ObserveOn(AnsiConsoleRx.Scheduler)
-            .SelectMany(RunStatusSequence)
+            .SelectMany(ctx => RunStatusSequence(ctx, smokeTest))
+            .Timeout(TimeSpan.FromSeconds(CompletionTimeoutSeconds))
             .Subscribe(
                 static _ => { },
                 ex =>
@@ -58,101 +64,112 @@ public static class Program
         {
             throw new InvalidOperationException("Status example failed.", error);
         }
+
+        AnsiConsole.WriteLine("StatusExample initialized.");
     }
 
     /// <summary>Runs the warp drive initialization sequence.</summary>
     /// <param name="ctx">The active status context.</param>
+    /// <param name="smokeTest">Whether to use short deterministic delays.</param>
     /// <returns>The initialization sequence.</returns>
-    private static IObservable<Unit> RunStatusSequence(StatusContext ctx)
+    private static IObservable<RxVoid> RunStatusSequence(StatusContext ctx, bool smokeTest)
     {
-        var warpSteps = CreateWarpSteps(ctx);
+        var warpSteps = CreateWarpSteps(ctx, smokeTest);
 
-        return Observable
+        return Signal
             .Concat(
-                DelayThen(TimeSpan.FromMilliseconds(LongDelay), static () => WriteLogMessage("Starting gravimetric field displacement manifold")),
-                DelayThen(TimeSpan.FromMilliseconds(ShortDelay), static () => WriteLogMessage("Warming up deuterium chamber")),
-                DelayThen(TimeSpan.FromMilliseconds(MediumDelay), static () => WriteLogMessage("Generating antideuterium")),
+                DelayThen(GetDelay(LongDelay, smokeTest), static () => WriteLogMessage("Starting gravimetric field displacement manifold")),
+                DelayThen(GetDelay(ShortDelay, smokeTest), static () => WriteLogMessage("Warming up deuterium chamber")),
+                DelayThen(GetDelay(MediumDelay, smokeTest), static () => WriteLogMessage("Generating antideuterium")),
                 DelayThen(
-                    TimeSpan.FromMilliseconds(LongDelay),
+                    GetDelay(LongDelay, smokeTest),
                     () =>
                     {
                         _ = ctx.Spinner(Spinner.Known.BouncingBar).Status("[bold blue]Unfolding warp nacelles[/]");
                         WriteLogMessage("Unfolding left warp nacelle");
                     }),
                 DelayThen(
-                    TimeSpan.FromMilliseconds(MediumDelay),
+                    GetDelay(MediumDelay, smokeTest),
                     static () =>
                     {
                         WriteLogMessage("Left warp nacelle [green]online[/]");
                         WriteLogMessage("Unfolding right warp nacelle");
                     }),
-                DelayThen(TimeSpan.FromMilliseconds(ShortDelay), static () => WriteLogMessage("Right warp nacelle [green]online[/]")),
+                DelayThen(GetDelay(ShortDelay, smokeTest), static () => WriteLogMessage("Right warp nacelle [green]online[/]")),
                 DelayThen(
-                    TimeSpan.FromMilliseconds(LongDelay),
+                    GetDelay(LongDelay, smokeTest),
                     () =>
                     {
                         _ = ctx.Spinner(Spinner.Known.Star2).Status("[bold blue]Generating warp bubble[/]");
                     }),
                 DelayThen(
-                    TimeSpan.FromMilliseconds(LongDelay),
+                    GetDelay(LongDelay, smokeTest),
                     () =>
                     {
                         _ = ctx.Spinner(Spinner.Known.Star).Status("[bold blue]Stabilizing warp bubble[/]").Spinner(Spinner.Known.Monkey).Status("[bold blue]Performing safety checks[/]");
                         WriteLogMessage("Enabling interior dampening");
                     }),
-                DelayThen(TimeSpan.FromMilliseconds(MediumDelay), static () => WriteLogMessage("Interior dampening [green]enabled[/]")),
+                DelayThen(GetDelay(MediumDelay, smokeTest), static () => WriteLogMessage("Interior dampening [green]enabled[/]")),
                 DelayThen(
-                    TimeSpan.FromMilliseconds(LongDelay),
+                    GetDelay(LongDelay, smokeTest),
                     () =>
                     {
                         _ = ctx.Spinner(Spinner.Known.Moon);
                         WriteLogMessage("Preparing for warp");
                     }),
-                Delay(TimeSpan.FromMilliseconds(ShortDelay)))
-            .Concat(Observable.Concat(warpSteps))
+                Delay(GetDelay(ShortDelay, smokeTest)))
+            .Concat(Signal.Concat(warpSteps))
             .Concat(Do(() =>
             {
-                WriteLogMessage("[bold green]Crusing at Warp 9.8[/]");
+                WriteLogMessage("[bold green]Cruising at Warp 9.8[/]");
                 ctx.IsFinished();
             }));
     }
 
     /// <summary>Creates the ordered warp speed updates.</summary>
     /// <param name="ctx">The active status context.</param>
+    /// <param name="smokeTest">Whether to use short deterministic delays.</param>
     /// <returns>The warp speed update sequences.</returns>
-    private static IEnumerable<IObservable<Unit>> CreateWarpSteps(StatusContext ctx)
+    private static IEnumerable<IObservable<RxVoid>> CreateWarpSteps(StatusContext ctx, bool smokeTest)
     {
         for (var warp = 1; warp <= WarpStepCount; warp++)
         {
             var speed = warp;
-            yield return Do(() => ctx.Status($"[bold blue]Warp {speed}[/]")).Concat(Delay(TimeSpan.FromMilliseconds(WarpDelay)));
+            yield return Do(() => ctx.Status($"[bold blue]Warp {speed}[/]")).Concat(Delay(GetDelay(WarpDelay, smokeTest)));
         }
     }
+
+    /// <summary>Chooses the animation delay.</summary>
+    /// <param name="milliseconds">The normal delay.</param>
+    /// <param name="smokeTest">Whether to shorten the delay.</param>
+    /// <returns>The animation delay.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static TimeSpan GetDelay(int milliseconds, bool smokeTest) => TimeSpan.FromMilliseconds(smokeTest ? 1 : milliseconds);
 
     /// <summary>Waits on the console scheduler.</summary>
     /// <param name="delay">The waiting duration.</param>
     /// <returns>The delayed signal.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<Unit> Delay(TimeSpan delay) =>
-        Observable.Timer(delay, AnsiConsoleRx.Scheduler).Select(static _ => Unit.Default);
+    private static IObservable<RxVoid> Delay(TimeSpan delay) =>
+        Signal.After(delay, AnsiConsoleRx.Scheduler).Select(static _ => RxVoid.Default);
 
     /// <summary>Runs an action after a delay.</summary>
     /// <param name="delay">The waiting duration.</param>
     /// <param name="action">The action to perform.</param>
     /// <returns>The delayed action sequence.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<Unit> DelayThen(TimeSpan delay, Action action) =>
+    private static IObservable<RxVoid> DelayThen(TimeSpan delay, Action action) =>
         Delay(delay).Do(_ => action());
 
     /// <summary>Runs an action when subscribed.</summary>
     /// <param name="action">The action to perform.</param>
     /// <returns>The deferred action sequence.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<Unit> Do(Action action) =>
-        Observable.Defer(() =>
+    private static IObservable<RxVoid> Do(Action action) =>
+        Signal.Lazy(() =>
         {
             action();
-            return Observable.Return(Unit.Default, AnsiConsoleRx.Scheduler);
+            return Signal.Emit(RxVoid.Default, AnsiConsoleRx.Scheduler);
         });
 
     /// <summary>Writes a formatted status log message.</summary>

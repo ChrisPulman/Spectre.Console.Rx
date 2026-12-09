@@ -7,8 +7,9 @@ experiences such as status spinners, progress bars, live displays, prompts,
 renderables, ANSI output, JSON rendering, image rendering, ReactiveUI routing,
 and testable console output.
 
-The solution contains the core reactive console library, optional integration
-libraries, examples, benchmarks, source generators, and TUnit tests.
+The console API builds on [Spectre.Console](https://github.com/spectreconsole/spectre.console)
+and uses [ReactiveUI.Primitives](https://reactiveui.net/documentation/primitives/)
+for observable operations and scheduling.
 
 ![Alt](https://repobeats.axiom.co/api/embed/616d5f8ba9f6f0d24125b559aefbcbb763c3dc58.svg "Repobeats analytics image")
 
@@ -41,12 +42,23 @@ dotnet add package Spectre.Console.Rx.ReactiveUI
 dotnet add package Spectre.Console.Rx.Testing
 ```
 
-Reactive examples use `System.Reactive` operators such as `Observable.Interval`,
-`SelectMany`, `Concat`, `ObserveOn`, `Finally`, and `Subscribe`.
+For applications that already use System.Reactive, install the matching
+`.Reactive` packages. Both package families share implementation and Spectre
+namespaces. Use one family throughout an application's project graph.
 
 ```bash
-dotnet add package System.Reactive
+dotnet add package Spectre.Console.Rx.Reactive
+dotnet add package Spectre.Console.Rx.Json.Reactive
+dotnet add package Spectre.Console.Rx.Image.Reactive
+dotnet add package Spectre.Console.Rx.ReactiveUI.Reactive
+dotnet add package Spectre.Console.Rx.Testing.Reactive
 ```
+
+The default packages expose Primitives' `ISequencer` and `RxVoid`. The
+`.Reactive` packages expose System.Reactive's `IScheduler` and `Unit` and use
+`ReactiveUI.Primitives.Reactive`. Each variant supports the same target
+frameworks as its default package. Both families use the same ANSI package and
+build-time source generator.
 
 ## Core Concepts
 
@@ -55,7 +67,7 @@ dotnet add package System.Reactive
 - A console operation is represented as an `IObservable<TContext>`.
 - `AnsiConsoleRx.Status(...)`, `AnsiConsoleRx.Live(...)`, and `AnsiConsoleRx.Progress(...)` create observable console contexts.
 - The context is emitted once the Spectre console operation is active.
-- You compose work with Rx operators.
+- You compose work with Primitives operators such as `SelectMany`, `Concat`, and `ObserveOn`.
 - You end live operations by calling `ctx.IsFinished()` or `ctx.Complete()`.
 - Console mutations should run on `AnsiConsoleRx.Scheduler`.
 - Only one live console context should be active at a time. Compose sequential operations with `Concat`.
@@ -68,8 +80,8 @@ can be used directly.
 ## Observable-First Status
 
 ```csharp
-using System.Reactive;
-using System.Reactive.Linq;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using Spectre.Console.Rx;
 
 using var completed = new ManualResetEventSlim(false);
@@ -81,10 +93,10 @@ using var subscription = AnsiConsoleRx
         status => status.AutoRefresh(true).Spinner(Spinner.Known.Default))
     .ObserveOn(AnsiConsoleRx.Scheduler)
     .SelectMany(ctx =>
-        Observable
+        Signal
             .Timer(TimeSpan.FromSeconds(1), AnsiConsoleRx.Scheduler)
             .Do(_ => ctx.Status("[green]Ready[/]"))
-            .Select(_ => Unit.Default)
+            .Select(_ => RxVoid.Default)
             .Finally(ctx.IsFinished))
     .Subscribe(
         _ => { },
@@ -106,8 +118,8 @@ if (error is not null)
 ## Observable-First Live Display
 
 ```csharp
-using System.Reactive;
-using System.Reactive.Linq;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using Spectre.Console.Rx;
 
 var table = new Table()
@@ -121,7 +133,7 @@ using var subscription = AnsiConsoleRx
     .Live(table, live => live.AutoClear(false))
     .ObserveOn(AnsiConsoleRx.Scheduler)
     .SelectMany(ctx =>
-        Observable
+        Signal
             .Interval(TimeSpan.FromMilliseconds(250), AnsiConsoleRx.Scheduler)
             .Take(20)
             .Do(i =>
@@ -129,7 +141,7 @@ using var subscription = AnsiConsoleRx
                 table.AddRow(DateTime.Now.ToLongTimeString(), i.ToString());
                 ctx.Refresh();
             })
-            .Select(_ => Unit.Default)
+            .Select(_ => RxVoid.Default)
             .Finally(ctx.IsFinished))
     .Subscribe(
         _ => { },
@@ -142,8 +154,8 @@ completed.Wait();
 ## Observable-First Progress
 
 ```csharp
-using System.Reactive;
-using System.Reactive.Linq;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using Spectre.Console.Rx;
 
 using var completed = new ManualResetEventSlim(false);
@@ -162,7 +174,7 @@ using var subscription = AnsiConsoleRx
         var build = ctx.AddTask("Build");
         var test = ctx.AddTask("Test");
 
-        return Observable
+        return Signal
             .Interval(TimeSpan.FromMilliseconds(100), AnsiConsoleRx.Scheduler)
             .Do(_ =>
             {
@@ -187,22 +199,22 @@ Only one live console operation can own the terminal at a time. Use `Concat` to
 run operations in order.
 
 ```csharp
-using System.Reactive;
-using System.Reactive.Linq;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using Spectre.Console.Rx;
 
-IObservable<Unit> StatusStep() =>
+IObservable<RxVoid> StatusStep() =>
     AnsiConsoleRx
         .Status("Preparing")
         .ObserveOn(AnsiConsoleRx.Scheduler)
         .SelectMany(ctx =>
-            Observable
+            Signal
                 .Timer(TimeSpan.FromSeconds(1), AnsiConsoleRx.Scheduler)
                 .Do(_ => ctx.Status("Prepared"))
-                .Select(_ => Unit.Default)
+                .Select(_ => RxVoid.Default)
                 .Finally(ctx.IsFinished));
 
-IObservable<Unit> LiveStep(Table table) =>
+IObservable<RxVoid> LiveStep(Table table) =>
     AnsiConsoleRx
         .Live(table)
         .ObserveOn(AnsiConsoleRx.Scheduler)
@@ -213,12 +225,12 @@ IObservable<Unit> LiveStep(Table table) =>
             ctx.Refresh();
             ctx.IsFinished();
         })
-        .Select(_ => Unit.Default);
+        .Select(_ => RxVoid.Default);
 
 var table = new Table();
 using var completed = new ManualResetEventSlim(false);
 
-using var subscription = Observable
+using var subscription = Signal
     .Concat(StatusStep(), LiveStep(table))
     .Subscribe(_ => { }, ex => throw ex, completed.Set);
 
@@ -250,8 +262,10 @@ completed.Wait();
 
 ### `ISpectreConsoleScheduler`
 
-`ISpectreConsoleScheduler` extends `IScheduler`, `IStopwatchProvider`,
-`IServiceProvider`, and `IDisposable`.
+`ISpectreConsoleScheduler` implements the Primitives `ISequencer` contract.
+It implements the System.Reactive `IScheduler` contract in
+`Spectre.Console.Rx.Reactive`. Both variants schedule work on a dedicated
+console thread.
 
 | Member | Description |
 | --- | --- |
@@ -276,8 +290,8 @@ completed.Wait();
 | `Start()` | Runs the synchronization context message loop. |
 | `Stop()` | Requests the scheduler loop to stop. |
 | `Sleep(TimeSpan, CancellationToken)` | Delays using `Task.Delay`. |
-| `Schedule<TState>(TState, Func<IScheduler,TState,IDisposable>)` | Schedules immediate work. If already on the scheduler thread, the work runs inline. |
-| `Schedule<TState>(TState, TimeSpan, Func<IScheduler,TState,IDisposable>)` | Schedules delayed work. |
+| `Schedule<TState>(TState, Func<ISequencer,TState,IDisposable>)` | Schedules immediate work. If already on the scheduler thread, the work runs inline. |
+| `Schedule<TState>(TState, TimeSpan, Func<ISequencer,TState,IDisposable>)` | Schedules delayed work. |
 | `Dispose()` | Stops and disposes scheduler resources. |
 
 ### Context Scheduling Extensions
@@ -399,7 +413,7 @@ scheduler and provides base types for routable console applications.
 ### `WithSpectreConsoleRx`
 
 ```csharp
-using ReactiveUI.Reactive.Builder;
+using ReactiveUI.Builder;
 using Spectre.Console.Rx.ReactiveUI;
 
 RxAppBuilder
@@ -411,7 +425,7 @@ RxAppBuilder
 | Parameter | Description |
 | --- | --- |
 | `mainThreadScheduler` | Optional main-thread scheduler. Defaults to `AnsiConsoleRx.Scheduler`. |
-| `taskPoolScheduler` | Optional task-pool scheduler. Defaults to `TaskPoolScheduler.Default`. |
+| `taskPoolScheduler` | Optional scheduler for background work. |
 | `registerPlatformServices` | When true, registers ReactiveUI platform services after core services and schedulers. |
 
 `WithSpectreConsoleRx` calls `WithCoreServices`, sets ReactiveUI's task-pool and
@@ -447,10 +461,10 @@ Base view for ReactiveUI console screens backed by a live display.
 ### ReactiveUI Example
 
 ```csharp
-using System.Reactive;
-using System.Reactive.Linq;
-using ReactiveUI.Reactive;
-using ReactiveUI.Reactive.Builder;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
+using ReactiveUI;
+using ReactiveUI.Builder;
 using Spectre.Console.Rx;
 using Spectre.Console.Rx.ReactiveUI;
 
@@ -469,7 +483,7 @@ public sealed class LoginViewModel(AppViewModel app) : ReactiveObject, IRoutable
 {
     public string? UrlPathSegment => "login";
     public IScreen HostScreen => app;
-    public ReactiveCommand<Unit, Unit> Login { get; } =
+    public ReactiveCommand<RxVoid, RxVoid> Login { get; } =
         ReactiveCommand.Create(() =>
         {
             app.Router.Navigate.Execute(new MainViewModel(app)).Subscribe();
@@ -785,7 +799,8 @@ real terminal.
 ```csharp
 using Spectre.Console.Rx;
 using Spectre.Console.Rx.Testing;
-using Shouldly;
+using TUnit.Assertions;
+using TUnit.Assertions.Extensions;
 
 using var console = new TestConsole()
     .Width(100)
@@ -798,7 +813,7 @@ AnsiConsole.Console = console;
 try
 {
     AnsiConsole.MarkupLine("[green]Hello[/]");
-    console.Output.ShouldContain("Hello");
+    await Assert.That(console.Output).Contains("Hello");
 }
 finally
 {
@@ -876,10 +891,10 @@ directly.
 | --- | --- |
 | `StatusExample` | Observable status spinner updates, scheduled delays, log output, and `ctx.IsFinished()`. |
 | `LiveExample` | Fluent live display animation using `LiveDisplayContext.Update`. |
-| `LiveTableExample` | Reactive streaming table updates with cancellation and `Observable.Interval`. |
+| `LiveTableExample` | Reactive streaming table updates with cancellation and `Signal.Interval`. |
 | `ProgressExample` | Reactive progress tasks, progress columns, indeterminate tasks, and observable completion. |
 | `ProgressThreadExample` | Progress updates where background work reports into the console scheduler. |
-| `CombinedExample` | Sequencing status, live display, and progress demos with `Observable.Concat`. |
+| `CombinedExample` | Sequencing status, live display, and progress demos with `Signal.Concat`. |
 | `ReactiveUIConsoleExample` | ReactiveUI initialization through `WithSpectreConsoleRx`, routed view models, reactive key handling, login navigation, and clean exit. |
 | `UsingSpectreConsole` | Spectre.Console-compatible rendering examples, including JSON output. |
 | `BenchmarkSuite1` | BenchmarkDotNet benchmarks for performance-sensitive console operations. |
@@ -892,7 +907,9 @@ dotnet run --project src/LiveTableExample/LiveTableExample.csproj
 dotnet run --project src/ReactiveUIConsoleExample/ReactiveUIConsoleExample.csproj
 ```
 
-Some examples support non-interactive smoke tests:
+Every example supports `--smoke-test` for a short run with redirected input
+and output. The live table shows a finite stream by default. Use
+`--continuous` to keep it running until Ctrl+C.
 
 ```bash
 dotnet run --project src/ReactiveUIConsoleExample/ReactiveUIConsoleExample.csproj -- --smoke-test
@@ -906,6 +923,9 @@ The solution uses TUnit and Microsoft Testing Platform compatible test projects.
 dotnet test src/Spectre.Console.Rx.slnx
 ```
 
+The suite starts each example in a separate process, checks its output and exit
+code, and stops the process tree if it exceeds the test deadline.
+
 Run a no-build test pass after building:
 
 ```bash
@@ -915,8 +935,7 @@ dotnet test src/Spectre.Console.Rx.slnx --no-build --no-restore
 Testing packages and helpers:
 
 - `TUnit` drives the test framework.
-- `Verify.TUnit` is used for verified output where appropriate.
-- `Shouldly` is used for readable assertions.
+- TUnit assertions compare rendered output with the checked-in text snapshots.
 - `Spectre.Console.Rx.Testing` captures console output and queues fake input.
 
 ## Build
@@ -937,10 +956,10 @@ dotnet build src/Spectre.Console.Rx.slnx --no-restore -v:minimal
 
 - Compose console flows with observables and `Subscribe`.
 - Use `ObserveOn(AnsiConsoleRx.Scheduler)` before mutating console contexts.
-- Use `Observable.Timer`, `Observable.Interval`, `Concat`, `SelectMany`, and `Finally` instead of manual task loops where practical.
+- Use `Signal.Timer`, `Signal.Interval`, `Concat`, `SelectMany`, and `Finally` instead of manual task loops where practical.
 - Call `ctx.IsFinished()` for status and live displays.
 - Call `ctx.Complete()` for progress contexts.
-- Run one live console context at a time. Use `Observable.Concat` for sequences.
+- Run one live console context at a time. Use `Signal.Concat` for sequences.
 - Use `RunAsync` only at an application boundary that must await an observable.
 - Keep prompt usage on the scheduler and adapt the prompt result back into an observable.
 - Use `TestConsole` for deterministic tests instead of reading from or writing to the real terminal.
@@ -970,7 +989,7 @@ Make sure all console state changes are observed on the console scheduler:
 Run them sequentially:
 
 ```csharp
-Observable.Concat(firstLiveOperation, secondLiveOperation)
+Signal.Concat(firstLiveOperation, secondLiveOperation)
 ```
 
 ### ReactiveUI does not initialize

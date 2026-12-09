@@ -13,13 +13,13 @@ public static class SpectreConsoleRxReactiveUIBuilderExtensions
     /// </summary>
     /// <param name="builder">The ReactiveUI builder.</param>
     /// <param name="mainThreadScheduler">The main-thread scheduler. Defaults to <see cref="AnsiConsoleRx.Scheduler"/>.</param>
-    /// <param name="taskPoolScheduler">The task-pool scheduler. Defaults to <see cref="global::System.Reactive.Concurrency.TaskPoolScheduler.Default"/>.</param>
+    /// <param name="taskPoolScheduler">The task-pool scheduler. Defaults to <see cref="Sequencer.Default"/>.</param>
     /// <param name="registerPlatformServices">Whether to register ReactiveUI's base .NET platform services.</param>
     /// <returns>The same builder for chaining.</returns>
-    public static global::ReactiveUI.Reactive.Builder.IReactiveUIBuilder WithSpectreConsoleRx(
-        this global::ReactiveUI.Reactive.Builder.IReactiveUIBuilder builder,
-        global::System.Reactive.Concurrency.IScheduler? mainThreadScheduler = null,
-        global::System.Reactive.Concurrency.IScheduler? taskPoolScheduler = null,
+    public static IReactiveUIBuilder WithSpectreConsoleRx(
+        this IReactiveUIBuilder builder,
+        ISequencer? mainThreadScheduler = null,
+        ISequencer? taskPoolScheduler = null,
         bool registerPlatformServices = true)
     {
         if (builder is null)
@@ -35,7 +35,7 @@ public static class SpectreConsoleRxReactiveUIBuilderExtensions
         }
 
         builder
-            .WithTaskPoolScheduler(taskPoolScheduler ?? global::System.Reactive.Concurrency.TaskPoolScheduler.Default)
+            .WithTaskPoolScheduler(taskPoolScheduler ?? Sequencer.Default)
             .WithMainThreadScheduler(mainThreadScheduler ?? AnsiConsoleRx.Scheduler);
 
         return builder;

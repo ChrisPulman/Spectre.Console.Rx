@@ -1,0 +1,33 @@
+<Project>
+
+  <PropertyGroup>
+    <RootNamespace>Spectre.Console.Rx.ReactiveUI</RootNamespace>
+    <TargetFrameworks>$(SpectreConsoleTargetFrameworks)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Description>ReactiveUI integration for Spectre.Console.Rx.</Description>
+    <DisableRepoAnalyzers>true</DisableRepoAnalyzers>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ReactiveUI" Condition="'$(SpectreConsoleReactiveVariant)' != 'true'" />
+    <PackageReference Include="ReactiveUI.Reactive" Condition="'$(SpectreConsoleReactiveVariant)' == 'true'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\Spectre.Console.Rx\Spectre.Console.Rx.csproj"
+                      Condition="'$(SpectreConsoleReactiveVariant)' != 'true'" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\Spectre.Console.Rx.Reactive\Spectre.Console.Rx.Reactive.csproj"
+                      Condition="'$(SpectreConsoleReactiveVariant)' == 'true'" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(SpectreConsoleReactiveVariant)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)**/*.cs"
+             Exclude="$(MSBuildThisFileDirectory)bin/**;$(MSBuildThisFileDirectory)obj/**"
+             Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)..\PrimitivesUsings.props" />
+  <Import Project="$(MSBuildThisFileDirectory)..\ReactiveUIUsings.props" />
+</Project>

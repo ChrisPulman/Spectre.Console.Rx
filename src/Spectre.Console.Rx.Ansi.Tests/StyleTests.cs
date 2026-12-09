@@ -3,17 +3,17 @@ namespace Spectre.Console.Rx.Ansi.Tests;
 public sealed class StyleTests
 {
     [Test]
-    public void Should_Convert_From_Color_As_Expected()
+    public async Task Should_Convert_From_Color_As_Expected()
     {
         // Given, When
         Style style = Color.Red;
 
         // Then
-        style.Foreground.ShouldBe(Color.Red);
+        await Assert.That(style.Foreground).IsEqualTo(Color.Red);
     }
 
     [Test]
-    public void Should_Combine_Two_Styles_As_Expected()
+    public async Task Should_Combine_Two_Styles_As_Expected()
     {
         // Given
         var first = new Style(Color.White, Color.Yellow, Decoration.Bold | Decoration.Italic);
@@ -23,13 +23,13 @@ public sealed class StyleTests
         var result = first.Combine(other);
 
         // Then
-        result.Foreground.ShouldBe(Color.Green);
-        result.Background.ShouldBe(Color.Silver);
-        result.Decoration.ShouldBe(Decoration.Bold | Decoration.Italic | Decoration.Underline);
+        await Assert.That(result.Foreground).IsEqualTo(Color.Green);
+        await Assert.That(result.Background).IsEqualTo(Color.Silver);
+        await Assert.That(result.Decoration).IsEqualTo(Decoration.Bold | Decoration.Italic | Decoration.Underline);
     }
 
     [Test]
-    public void Should_Consider_Two_Identical_Styles_Equal()
+    public async Task Should_Consider_Two_Identical_Styles_Equal()
     {
         // Given
         var first = new Style(Color.White, Color.Yellow, Decoration.Bold | Decoration.Italic);
@@ -39,11 +39,11 @@ public sealed class StyleTests
         var result = first.Equals(second);
 
         // Then
-        result.ShouldBeTrue();
+        await Assert.That(result).IsTrue();
     }
 
     [Test]
-    public void Should_Not_Consider_Two_Styles_With_Different_Foreground_Colors_Equal()
+    public async Task Should_Not_Consider_Two_Styles_With_Different_Foreground_Colors_Equal()
     {
         // Given
         var first = new Style(Color.White, Color.Yellow, Decoration.Bold | Decoration.Italic);
@@ -53,11 +53,11 @@ public sealed class StyleTests
         var result = first.Equals(second);
 
         // Then
-        result.ShouldBeFalse();
+        await Assert.That(result).IsFalse();
     }
 
     [Test]
-    public void Should_Not_Consider_Two_Styles_With_Different_Background_Colors_Equal()
+    public async Task Should_Not_Consider_Two_Styles_With_Different_Background_Colors_Equal()
     {
         // Given
         var first = new Style(Color.White, Color.Yellow, Decoration.Bold | Decoration.Italic);
@@ -67,11 +67,11 @@ public sealed class StyleTests
         var result = first.Equals(second);
 
         // Then
-        result.ShouldBeFalse();
+        await Assert.That(result).IsFalse();
     }
 
     [Test]
-    public void Should_Not_Consider_Two_Styles_With_Different_Decorations_Equal()
+    public async Task Should_Not_Consider_Two_Styles_With_Different_Decorations_Equal()
     {
         // Given
         var first = new Style(Color.White, Color.Yellow, Decoration.Bold | Decoration.Italic);
@@ -81,21 +81,21 @@ public sealed class StyleTests
         var result = first.Equals(second);
 
         // Then
-        result.ShouldBeFalse();
+        await Assert.That(result).IsFalse();
     }
 
     public sealed class TheParseMethod
     {
         [Test]
-        public void Default_Keyword_Should_Return_Default_Style()
+        public async Task Default_Keyword_Should_Return_Default_Style()
         {
             // Given, When
             var result = Style.Parse("default");
 
             // Then
-            result.Foreground.ShouldBe(Color.Default);
-            result.Background.ShouldBe(Color.Default);
-            result.Decoration.ShouldBe(Decoration.None);
+            await Assert.That(result.Foreground).IsEqualTo(Color.Default);
+            await Assert.That(result.Background).IsEqualTo(Color.Default);
+            await Assert.That(result.Decoration).IsEqualTo(Decoration.None);
         }
 
         [Test]
@@ -112,145 +112,123 @@ public sealed class StyleTests
         [Arguments("rapidblink", Decoration.RapidBlink)]
         [Arguments("strikethrough", Decoration.Strikethrough)]
         [Arguments("s", Decoration.Strikethrough)]
-        public void Should_Parse_Decoration(string text, Decoration decoration)
+        public async Task Should_Parse_Decoration(string text, Decoration decoration)
         {
             // Given, When
             var result = Style.Parse(text);
 
             // Then
-            result.Decoration.ShouldBe(decoration);
+            await Assert.That(result.Decoration).IsEqualTo(decoration);
         }
 
         [Test]
-        public void Should_Parse_Background_If_Foreground_Is_Set_To_Default()
+        public async Task Should_Parse_Background_If_Foreground_Is_Set_To_Default()
         {
             // Given, When
             var result = Style.Parse("default on green");
 
             // Then
-            result.Decoration.ShouldBe(Decoration.None);
-            result.Foreground.ShouldBe(Color.Default);
-            result.Background.ShouldBe(Color.Green);
+            await Assert.That(result.Decoration).IsEqualTo(Decoration.None);
+            await Assert.That(result.Foreground).IsEqualTo(Color.Default);
+            await Assert.That(result.Background).IsEqualTo(Color.Green);
         }
 
         [Test]
-        public void Should_Throw_If_Foreground_Is_Set_Twice()
+        public async Task Should_Throw_If_Foreground_Is_Set_Twice()
         {
-            // Given, When
-            var result = Record.Exception(() => Style.Parse("green yellow"));
-
-            // Then
-            result.ShouldBeOfType<InvalidOperationException>();
-            result.Message.ShouldBe("A foreground color has already been set.");
+            await Assert.That(() => Style.Parse("green yellow"))
+                .ThrowsExactly<InvalidOperationException>()
+                .WithMessage("A foreground color has already been set.");
         }
 
         [Test]
-        public void Should_Throw_If_Background_Is_Set_Twice()
+        public async Task Should_Throw_If_Background_Is_Set_Twice()
         {
-            // Given, When
-            var result = Record.Exception(() => Style.Parse("green on blue yellow"));
-
-            // Then
-            result.ShouldBeOfType<InvalidOperationException>();
-            result.Message.ShouldBe("A background color has already been set.");
+            await Assert.That(() => Style.Parse("green on blue yellow"))
+                .ThrowsExactly<InvalidOperationException>()
+                .WithMessage("A background color has already been set.");
         }
 
         [Test]
-        public void Should_Throw_If_Color_Name_Could_Not_Be_Found()
+        public async Task Should_Throw_If_Color_Name_Could_Not_Be_Found()
         {
-            // Given, When
-            var result = Record.Exception(() => Style.Parse("bold lol"));
-
-            // Then
-            result.ShouldBeOfType<InvalidOperationException>();
-            result.Message.ShouldBe("Could not find color or style 'lol'.");
+            await Assert.That(() => Style.Parse("bold lol"))
+                .ThrowsExactly<InvalidOperationException>()
+                .WithMessage("Could not find color or style 'lol'.");
         }
 
         [Test]
-        public void Should_Throw_If_Background_Color_Name_Could_Not_Be_Found()
+        public async Task Should_Throw_If_Background_Color_Name_Could_Not_Be_Found()
         {
-            // Given, When
-            var result = Record.Exception(() => Style.Parse("blue on lol"));
-
-            // Then
-            result.ShouldBeOfType<InvalidOperationException>();
-            result.Message.ShouldBe("Could not find color 'lol'.");
+            await Assert.That(() => Style.Parse("blue on lol"))
+                .ThrowsExactly<InvalidOperationException>()
+                .WithMessage("Could not find color 'lol'.");
         }
 
         [Test]
-        public void Should_Parse_Colors_And_Decoration()
+        public async Task Should_Parse_Colors_And_Decoration()
         {
             // Given, When
             var result = Style.Parse("bold underline blue on green");
 
             // Then
-            result.Decoration.ShouldBe(Decoration.Bold | Decoration.Underline);
-            result.Foreground.ShouldBe(Color.Blue);
-            result.Background.ShouldBe(Color.Green);
+            await Assert.That(result.Decoration).IsEqualTo(Decoration.Bold | Decoration.Underline);
+            await Assert.That(result.Foreground).IsEqualTo(Color.Blue);
+            await Assert.That(result.Background).IsEqualTo(Color.Green);
         }
 
         [Test]
         [Arguments("#FF0000 on #0000FF")]
         [Arguments("#F00 on #00F")]
-        public void Should_Parse_Hex_Colors_Correctly(string style)
+        public async Task Should_Parse_Hex_Colors_Correctly(string style)
         {
             // Given, When
             var result = Style.Parse(style);
 
             // Then
-            result.Foreground.ShouldBe(Color.Red);
-            result.Background.ShouldBe(Color.Blue);
+            await Assert.That(result.Foreground).IsEqualTo(Color.Red);
+            await Assert.That(result.Background).IsEqualTo(Color.Blue);
         }
 
         [Test]
         [Arguments("#", "Invalid hex color '#'.")]
         [Arguments("#FF00FF00FF", "Invalid hex color '#FF00FF00FF'.")]
         [Arguments("#FOO", "Invalid hex color '#FOO'. Could not find any recognizable digits.")]
-        public void Should_Return_Error_If_Hex_Color_Is_Invalid(string style, string expected)
+        public async Task Should_Return_Error_If_Hex_Color_Is_Invalid(string style, string expected)
         {
-            // Given, When
-            var result = Record.Exception(() => Style.Parse(style));
-
-            // Then
-            result.ShouldNotBeNull();
-            result.Message.ShouldBe(expected);
+            await Assert.That(() => Style.Parse(style)).ThrowsException().WithMessage(expected);
         }
 
         [Test]
         [Arguments("rgb(255,0,0) on rgb(0,0,255)")]
-        public void Should_Parse_Rgb_Colors_Correctly(string style)
+        public async Task Should_Parse_Rgb_Colors_Correctly(string style)
         {
             // Given, When
             var result = Style.Parse(style);
 
             // Then
-            result.Foreground.ShouldBe(Color.Red);
-            result.Background.ShouldBe(Color.Blue);
+            await Assert.That(result.Foreground).IsEqualTo(Color.Red);
+            await Assert.That(result.Background).IsEqualTo(Color.Blue);
         }
 
         [Test]
         [Arguments("12 on 24")]
-        public void Should_Parse_Colors_Numbers_Correctly(string style)
+        public async Task Should_Parse_Colors_Numbers_Correctly(string style)
         {
             // Given, When
             var result = Style.Parse(style);
 
             // Then
-            result.Foreground.ShouldBe(Color.Blue);
-            result.Background.ShouldBe(Color.DeepSkyBlue4_1);
+            await Assert.That(result.Foreground).IsEqualTo(Color.Blue);
+            await Assert.That(result.Background).IsEqualTo(Color.DeepSkyBlue4_1);
         }
 
         [Test]
         [Arguments("-12", "Color number must be greater than or equal to 0 (was -12)")]
         [Arguments("256", "Color number must be less than or equal to 255 (was 256)")]
-        public void Should_Return_Error_If_Color_Number_Is_Invalid(string style, string expected)
+        public async Task Should_Return_Error_If_Color_Number_Is_Invalid(string style, string expected)
         {
-            // Given, When
-            var result = Record.Exception(() => Style.Parse(style));
-
-            // Then
-            result.ShouldNotBeNull();
-            result.Message.ShouldBe(expected);
+            await Assert.That(() => Style.Parse(style)).ThrowsException().WithMessage(expected);
         }
 
         [Test]
@@ -260,45 +238,42 @@ public sealed class StyleTests
         [Arguments("rgb(255,255)", "Invalid RGB color 'rgb(255,255)'.")]
         [Arguments("rgb(255,255,255", "Invalid RGB color 'rgb(255,255,255'.")]
         [Arguments("rgb(A,B,C)", "Invalid RGB color 'rgb(A,B,C)'.")]
-        public void Should_Return_Error_If_Rgb_Color_Is_Invalid(string style, string expected)
+        public async Task Should_Return_Error_If_Rgb_Color_Is_Invalid(string style, string expected)
         {
-            // Given, When
-            var result = Record.Exception(() => Style.Parse(style));
+            var exception = await Assert.That(() => Style.Parse(style)).ThrowsException();
 
-            // Then
-            result.ShouldNotBeNull();
-            result.Message.ShouldStartWith(expected);
+            await Assert.That(exception?.Message ?? string.Empty).StartsWith(expected, StringComparison.OrdinalIgnoreCase);
         }
     }
 
     public sealed class TheTryParseMethod
     {
         [Test]
-        public void Should_Return_True_If_Parsing_Succeeded()
+        public async Task Should_Return_True_If_Parsing_Succeeded()
         {
             // Given, When
             var result = Style.TryParse("bold", out var style);
 
             // Then
-            result.ShouldBeTrue();
-            style.Decoration.ShouldBe(Decoration.Bold);
+            await Assert.That(result).IsTrue();
+            await Assert.That(style.Decoration).IsEqualTo(Decoration.Bold);
         }
 
         [Test]
-        public void Should_Return_False_If_Parsing_Failed()
+        public async Task Should_Return_False_If_Parsing_Failed()
         {
             // Given, When
             var result = Style.TryParse("lol", out _);
 
             // Then
-            result.ShouldBeFalse();
+            await Assert.That(result).IsFalse();
         }
     }
 
     public sealed class TheToMarkupMethod
     {
         [Test]
-        public void Should_Return_Expected_Markup_For_Style_With_Foreground_Color()
+        public async Task Should_Return_Expected_Markup_For_Style_With_Foreground_Color()
         {
             // Given
             var style = new Style(Color.Red);
@@ -307,11 +282,11 @@ public sealed class StyleTests
             var result = style.ToMarkup();
 
             // Then
-            result.ShouldBe("red");
+            await Assert.That(result).IsEqualTo("red");
         }
 
         [Test]
-        public void Should_Return_Expected_Markup_For_Style_With_Foreground_And_Background_Color()
+        public async Task Should_Return_Expected_Markup_For_Style_With_Foreground_And_Background_Color()
         {
             // Given
             var style = new Style(Color.Red, Color.Green);
@@ -320,11 +295,11 @@ public sealed class StyleTests
             var result = style.ToMarkup();
 
             // Then
-            result.ShouldBe("red on green");
+            await Assert.That(result).IsEqualTo("red on green");
         }
 
         [Test]
-        public void Should_Return_Expected_Markup_For_Style_With_Foreground_And_Background_Color_And_Decoration()
+        public async Task Should_Return_Expected_Markup_For_Style_With_Foreground_And_Background_Color_And_Decoration()
         {
             // Given
             var style = new Style(Color.Red, Color.Green, Decoration.Bold | Decoration.Underline);
@@ -333,11 +308,11 @@ public sealed class StyleTests
             var result = style.ToMarkup();
 
             // Then
-            result.ShouldBe("bold underline red on green");
+            await Assert.That(result).IsEqualTo("bold underline red on green");
         }
 
         [Test]
-        public void Should_Return_Expected_Markup_For_Style_With_Only_Background_Color()
+        public async Task Should_Return_Expected_Markup_For_Style_With_Only_Background_Color()
         {
             // Given
             var style = new Style(background: Color.Green);
@@ -346,7 +321,7 @@ public sealed class StyleTests
             var result = style.ToMarkup();
 
             // Then
-            result.ShouldBe("default on green");
+            await Assert.That(result).IsEqualTo("default on green");
         }
     }
 }

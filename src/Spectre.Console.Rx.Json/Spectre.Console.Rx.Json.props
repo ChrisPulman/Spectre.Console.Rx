@@ -1,0 +1,34 @@
+<Project>
+
+  <PropertyGroup>
+    <RootNamespace>Spectre.Console.Rx.Json</RootNamespace>
+    <TargetFrameworks>$(SpectreConsoleTargetFrameworks)</TargetFrameworks>
+    <ImplicitUsings>true</ImplicitUsings>
+    <Description>A library that extends Spectre.Console with JSON superpowers.</Description>
+    <DisableRepoAnalyzers>true</DisableRepoAnalyzers>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)..\Spectre.Console.Rx\Spectre.Console\Extensions\Bcl\CharExtensions.cs" Link="Internal\CharExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Spectre.Console.Rx\Spectre.Console\Extensions\Bcl\EnumerableExtensions.cs" Link="Internal\EnumerableExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Spectre.Console.Rx\Spectre.Console\Internal\Text\StringBuffer.cs" Link="Internal\StringBuffer.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\Spectre.Console.Rx\Spectre.Console.Rx.csproj"
+                      Condition="'$(SpectreConsoleReactiveVariant)' != 'true'" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\Spectre.Console.Rx.Reactive\Spectre.Console.Rx.Reactive.csproj"
+                      Condition="'$(SpectreConsoleReactiveVariant)' == 'true'" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$(TargetFramework.StartsWith('net4'))">
+    <PackageReference Include="Polyfill" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(SpectreConsoleReactiveVariant)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)**/*.cs"
+             Exclude="$(MSBuildThisFileDirectory)bin/**;$(MSBuildThisFileDirectory)obj/**"
+             Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

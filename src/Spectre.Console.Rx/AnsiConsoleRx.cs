@@ -1,10 +1,6 @@
 // Copyright (c) Chris Pulman. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using System.Reactive;
-using System.Reactive.Disposables;
-using System.Reactive.Linq;
-
 namespace Spectre.Console.Rx;
 
 /// <summary>
@@ -230,16 +226,16 @@ public static class AnsiConsoleRx
     private static IObservable<TContext> CreateExclusiveObservable<TContext>(
         Func<IObserver<TContext>, CancellationToken, Task> run,
         bool clearProgressTasks = false) =>
-        Observable.Create<TContext>(observer =>
+        Signal.Create<TContext>(observer =>
             {
                 var cancellation = new CancellationDisposable();
-                var scheduled = Scheduler.Schedule(Unit.Default, (_, _) =>
+                var scheduled = Scheduler.Schedule(RxVoid.Default, (_, _) =>
                 {
                     _ = RunObserverAsync(observer, cancellation.Token, run, clearProgressTasks);
-                    return Disposable.Empty;
+                    return EmptyDisposable.Instance;
                 });
 
-                return new CompositeDisposable(scheduled, cancellation);
+                return new MultipleDisposable(scheduled, cancellation);
             })
             .SubscribeOn(Scheduler);
 
