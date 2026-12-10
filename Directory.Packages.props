@@ -23,7 +23,7 @@
     <PackageVersion Include="ReactiveUI.Reactive" Version="28.1.0" />
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
     <PackageVersion Include="SecuritySharp.Analyzers" Version="5.5.4" />
-    <PackageVersion Include="StyleSharp.Analyzers" Version="5.5.4" />
+    <PackageVersion Include="StyleSharp.Analyzers" Version="5.6.1" />
     <PackageVersion Include="System.Memory" Version="4.6.3" />
     <PackageVersion Include="System.Runtime.InteropServices.RuntimeInformation" Version="4.3.0" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.1" />
