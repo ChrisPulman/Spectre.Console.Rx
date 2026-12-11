@@ -18,7 +18,7 @@
     <PackageVersion Include="PerformanceSharp.Analyzers" Version="5.5.4" />
     <PackageVersion Include="Polyfill" Version="12.0.0" />
     <PackageVersion Include="ReactiveUI" Version="28.1.0" />
-    <PackageVersion Include="ReactiveUI.Primitives" Version="10.4.1" />
+    <PackageVersion Include="ReactiveUI.Primitives" Version="11.1.0" />
     <PackageVersion Include="ReactiveUI.Primitives.Reactive" Version="10.4.1" />
     <PackageVersion Include="ReactiveUI.Reactive" Version="28.1.0" />
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
