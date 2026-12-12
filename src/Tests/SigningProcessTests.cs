@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel;
 using System.Diagnostics;
 using TUnit.Assertions.Extensions;
 
@@ -15,6 +16,9 @@ public sealed class SigningProcessTests
 
     /// <summary>The hexadecimal length of a SHA-256 fingerprint.</summary>
     private const int FingerprintLength = 64;
+
+    /// <summary>The native error code for a missing executable.</summary>
+    private const int FileNotFoundError = 2;
 
     /// <summary>Checks that preflight preserves the enrollment settings for SafeSign.</summary>
     /// <param name="otpUri">A synthetic enrollment URI or shared secret.</param>
@@ -33,7 +37,16 @@ public sealed class SigningProcessTests
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(PreflightTimeoutSeconds));
             using var process = new Process { StartInfo = GetStartInfo(packages.FullName, otpUri) };
-            await Assert.That(process.Start()).IsTrue();
+            try
+            {
+                await Assert.That(process.Start()).IsTrue();
+            }
+            catch (Win32Exception exception) when (exception.NativeErrorCode == FileNotFoundError)
+            {
+                Skip.Unless(false, "Requires PowerShell 7 (pwsh), as used by the Windows signing job.");
+                return;
+            }
+
             try
             {
                 var output = process.StandardOutput.ReadToEndAsync(timeout.Token);
