@@ -4,12 +4,13 @@
 
 using System.Diagnostics;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using TUnit.Assertions.Extensions;
 
 namespace Tests;
 
 /// <summary>Verifies that each example can run its workflow and exit with redirected console streams.</summary>
-public sealed class SampleProcessTests
+public sealed partial class SampleProcessTests
 {
     /// <summary>The maximum time allowed for a sample process to exit and close its streams.</summary>
     private const int SampleTimeoutSeconds = 30;
@@ -71,7 +72,7 @@ public sealed class SampleProcessTests
 
             await Assert.That(await standardError).IsEmpty();
             await Assert.That(exitCode).IsEqualTo(0);
-            var output = await standardOutput;
+            var output = AnsiControlSequence().Replace(await standardOutput, string.Empty);
             await Assert.That(output).Contains(expectedOutput);
             if (smokeTest)
             {
@@ -86,6 +87,22 @@ public sealed class SampleProcessTests
             }
         }
     }
+
+    /// <summary>Checks that terminal formatting does not obscure sample output.</summary>
+    /// <param name="output">The captured console output.</param>
+    /// <param name="expected">The visible output.</param>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    [Arguments("Welcome, demo [user]", "Welcome, demo [user]")]
+    [Arguments("\u001b[2JWelcome, \u001b[38;5;11mdemo [user]\u001b[0m", "Welcome, demo [user]")]
+    [Arguments("\u001b[?25lDone!\u001b[?25h", "Done!")]
+    public async Task StripAnsiControlSequences_PreservesVisibleText(string output, string expected) =>
+        await Assert.That(AnsiControlSequence().Replace(output, string.Empty)).IsEqualTo(expected);
+
+    /// <summary>Matches ANSI control sequences in captured sample output.</summary>
+    /// <returns>The control sequence matcher.</returns>
+    [GeneratedRegex(@"\x1B\[[0-?]*[ -/]*[@-~]", RegexOptions.None, 1000)]
+    private static partial Regex AnsiControlSequence();
 
     /// <summary>Finds the executable produced by the sample project reference.</summary>
     /// <param name="sample">The sample project name.</param>
