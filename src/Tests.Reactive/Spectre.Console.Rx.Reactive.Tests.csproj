@@ -17,16 +17,69 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\Tests\AnsiConsoleRxTests.cs;
+    <Compile Include="..\Tests\AlignTests.cs;
+                      ..\Tests\AlternateScreenTests.cs;
+                      ..\Tests\AnsiConsoleOutputTests.cs;
+                      ..\Tests\AnsiConsoleRxTests.cs;
+                      ..\Tests\AnsiConsoleSettingsTests.cs;
                       ..\Tests\AssemblyInfo.cs;
+                      ..\Tests\BarChartTests.cs;
+                      ..\Tests\BorderCoverageTests.cs;
+                      ..\Tests\BreakdownChartTests.cs;
                       ..\Tests\CanvasImageTests.cs;
+                      ..\Tests\CanvasTests.cs;
+                      ..\Tests\ColorBoxTests.cs;
+                      ..\Tests\ColumnsTests.cs;
+                      ..\Tests\ConsoleRecordingTests.cs;
+                      ..\Tests\ContextSchedulingTests.cs;
+                      ..\Tests\CoreConsoleCoverageTests.cs;
+                      ..\Tests\ExceptionFormattingCoverageTests.cs;
+                      ..\Tests\ExceptionFormattingTests.cs;
+                      ..\Tests\ExceptionMetadataTests.cs;
+                      ..\Tests\ExceptionTypeCoverageTests.cs;
+                      ..\Tests\FigletFontTests.cs;
+                      ..\Tests\FigletTextTests.cs;
+                      ..\Tests\GridTests.cs;
+                      ..\Tests\InternalHelperCoverageTests.cs;
+                      ..\Tests\InternalUtilityFinalGapTests.cs;
+                      ..\Tests\InternalUtilityGapTests.cs;
+                      ..\Tests\LayoutTests.cs;
+                      ..\Tests\LiveCoverageTests.cs;
+                      ..\Tests\LiveParityTests.cs;
+                      ..\Tests\MarkupTests.cs;
+                      ..\Tests\OptionalPackageCoverageTests.cs;
                       ..\Tests\PackageRenderingTests.cs;
+                      ..\Tests\PanelTests.cs;
+                      ..\Tests\ProfileEnrichmentTests.cs;
+                      ..\Tests\PromptCoverageTests.cs;
+                      ..\Tests\PromptExtensionCoverageTests.cs;
+                      ..\Tests\PromptParityTests.cs;
+                      ..\Tests\PromptRemainingCoverageTests.cs;
+                      ..\Tests\PublicExtensionCoverageTests.cs;
                       ..\Tests\ReactiveConsoleAppViewModelTests.cs;
                       ..\Tests\ReactiveConsoleInputFlowTests.cs;
-                      ..\Tests\SpectreConsoleSchedulerTests.cs"
+                      ..\Tests\ReactiveOptionalCoverageTests.cs;
+                      ..\Tests\RenderingParityTests.cs;
+                      ..\Tests\RowsTests.cs;
+                      ..\Tests\RuleTests.cs;
+                      ..\Tests\SchedulerCoverageTests.cs;
+                      ..\Tests\SegmentCoverageTests.cs;
+                      ..\Tests\SpectreConsoleSchedulerTests.cs;
+                      ..\Tests\SpinnerExtensionsTests.cs;
+                      ..\Tests\TableRowCollectionTests.cs;
+                      ..\Tests\TableTests.cs;
+                      ..\Tests\TerminalBackendCoverageTests.cs;
+                      ..\Tests\TerminalInputTests.cs;
+                      ..\Tests\TextPathTests.cs;
+                      ..\Tests\TextTests.cs;
+                      ..\Tests\TreeTests.cs;
+                      ..\Tests\WidgetResidualCoverageTests.cs;
+                      ..\Tests\WidgetStateCoverageTests.cs"
              Link="%(Filename)%(Extension)" />
     <Using Include="Spectre.Console.Rx" />
     <Using Include="Spectre.Console.Rx.Testing" />
+    <Using Include="ReactiveUI.Primitives.Concurrency.IWorkItem" Alias="IWorkItem" />
+    <Using Include="System.Reactive.Concurrency.IStopwatchProvider" Alias="IStopwatchProvider" />
     <Using Include="TUnit.Assertions" />
     <Using Include="TUnit.Core" />
   </ItemGroup>

@@ -61,11 +61,6 @@ public abstract class ReactiveConsoleView<TViewModel> : IViewFor<TViewModel>
             {
                 lock (gate)
                 {
-                    if (sourceDisposed)
-                    {
-                        return;
-                    }
-
                     sourceDisposed = true;
                     source.Dispose();
                 }

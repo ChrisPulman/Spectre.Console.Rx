@@ -158,6 +158,16 @@ public sealed class TextPrompt<T>(string prompt, StringComparer? comparer = null
 
                     if (!AllowEmpty)
                     {
+                        // Erase the whitespace that was echoed, so that the next
+                        // input starts at the original cursor position.
+                        if (!IsSecret || Mask != null)
+                        {
+                            // Masked input echoes one cell per character, otherwise use the cell width
+                            // (a full-width space such as U+3000 takes two cells).
+                            var cells = IsSecret ? input.Length : Cell.GetCellLength(input);
+                            console.Write("\b \b".Repeat(cells), promptStyle);
+                        }
+
                         continue;
                     }
                 }
@@ -217,7 +227,7 @@ public sealed class TextPrompt<T>(string prompt, StringComparer? comparer = null
         {
             hasPromptDetails = true;
             var converter = Converter ?? TypeConverterHelper.ConvertToString;
-            var choices = string.Join("/", Choices.Select(choice => converter(choice)));
+            var choices = string.Join("/", Choices.Select(choice => converter(choice))).EscapeMarkup();
             var choicesStyle = ChoicesStyle?.ToMarkup() ?? "blue";
             builder.AppendFormat(CultureInfo.InvariantCulture, " [{0}][[{1}]][/]", choicesStyle, choices);
         }
@@ -233,7 +243,7 @@ public sealed class TextPrompt<T>(string prompt, StringComparer? comparer = null
                 CultureInfo.InvariantCulture,
                 " [{0}]({1})[/]",
                 defaultValueStyle,
-                IsSecret ? defaultValue.Mask(Mask) : defaultValue);
+                (IsSecret ? defaultValue.Mask(Mask) : defaultValue).EscapeMarkup());
         }
 
         var markup = builder.ToString().Trim();

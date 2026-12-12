@@ -11,6 +11,8 @@ namespace Spectre.Console.Rx.SourceGenerator.Emojis;
 [Generator]
 public class EmojiGenerator : IIncrementalGenerator
 {
+    private static readonly Encoding _utf8NoBom = new UTF8Encoding(false);
+
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -50,7 +52,7 @@ public class EmojiGenerator : IIncrementalGenerator
             }
 
             var source = EmojiEmitter.Emit(models[0]);
-            spc.AddSource("Emoji.Generated.g.cs", SourceText.From(source, Encoding.UTF8));
+            spc.AddSource("Emoji.Generated.g.cs", SourceText.From(source, _utf8NoBom));
         });
     }
 }

@@ -45,6 +45,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Spectre.Console.Rx.Tests" />
+    <InternalsVisibleTo Include="Using.Spectre.Console.Rx.Tests" />
+    <InternalsVisibleTo Include="Spectre.Console.Rx.Reactive.Tests" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(SpectreConsoleReactiveVariant)' == 'true'">

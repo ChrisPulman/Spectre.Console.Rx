@@ -46,7 +46,8 @@ public sealed class TestConsoleInput : IAnsiConsoleInput
     public void PushCharacter(char input)
     {
         var control = char.IsUpper(input);
-        _input.Enqueue(new ConsoleKeyInfo(input, (ConsoleKey)input, false, false, control));
+        var key = input <= byte.MaxValue ? (ConsoleKey)input : ConsoleKey.NoName;
+        _input.Enqueue(new ConsoleKeyInfo(input, key, false, false, control));
     }
 
     /// <summary>
@@ -55,7 +56,9 @@ public sealed class TestConsoleInput : IAnsiConsoleInput
     /// <param name="input">The input.</param>
     public void PushKey(ConsoleKey input)
     {
-        _input.Enqueue(new ConsoleKeyInfo((char)input, input, false, false, false));
+        var character = input is >= ConsoleKey.PageUp and <= ConsoleKey.Help
+            or >= ConsoleKey.F1 and <= ConsoleKey.F24 ? '\0' : (char)input;
+        _input.Enqueue(new ConsoleKeyInfo(character, input, false, false, false));
     }
 
     /// <summary>

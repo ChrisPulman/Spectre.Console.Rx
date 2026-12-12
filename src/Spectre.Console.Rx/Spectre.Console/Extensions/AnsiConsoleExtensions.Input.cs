@@ -53,10 +53,8 @@ public static partial class AnsiConsoleExtensions
 
             if (key.Key == ConsoleKey.Tab && autocomplete.Count > 0)
             {
-                var autoCompleteDirection = key.Modifiers.HasFlag(ConsoleModifiers.Shift)
-                    ? AutoCompleteDirection.Backward
-                    : AutoCompleteDirection.Forward;
-                var replace = AutoComplete(autocomplete, text, autoCompleteDirection);
+                var backward = key.Modifiers.HasFlag(ConsoleModifiers.Shift);
+                var replace = AutoComplete(autocomplete, text, backward);
                 if (!string.IsNullOrEmpty(replace))
                 {
                     // Render the suggestion
@@ -99,46 +97,15 @@ public static partial class AnsiConsoleExtensions
         }
     }
 
-    private static string AutoComplete(List<string> autocomplete, string text,
-        AutoCompleteDirection autoCompleteDirection)
+    private static string AutoComplete(List<string> autocomplete, string text, bool backward)
     {
-        var found = autocomplete.Find(i => i == text);
-        var replace = string.Empty;
-
-        if (found == null)
+        var foundIndex = autocomplete.IndexOf(text);
+        if (foundIndex < 0)
         {
-            // Get the closest match
-            var next = autocomplete.Find(i => i.StartsWith(text, true, CultureInfo.InvariantCulture));
-            if (next != null)
-            {
-                replace = next;
-            }
-            else if (string.IsNullOrEmpty(text))
-            {
-                // Use the first item
-                replace = autocomplete[0];
-            }
-        }
-        else
-        {
-            // Get the next match
-            replace = GetAutocompleteValue(autoCompleteDirection, autocomplete, found);
+            return autocomplete.Find(item => item.StartsWith(text, true, CultureInfo.InvariantCulture)) ?? string.Empty;
         }
 
-        return replace;
-    }
-
-    private static string GetAutocompleteValue(AutoCompleteDirection autoCompleteDirection, IList<string> autocomplete,
-        string found)
-    {
-        var foundAutocompleteIndex = autocomplete.IndexOf(found);
-        var index = autoCompleteDirection switch
-        {
-            AutoCompleteDirection.Forward => foundAutocompleteIndex + 1,
-            AutoCompleteDirection.Backward => foundAutocompleteIndex - 1,
-            _ => throw new ArgumentOutOfRangeException(nameof(autoCompleteDirection), autoCompleteDirection, null),
-        };
-
+        var index = foundIndex + (backward ? -1 : 1);
         if (index >= autocomplete.Count)
         {
             index = 0;
@@ -150,11 +117,5 @@ public static partial class AnsiConsoleExtensions
         }
 
         return autocomplete[index];
-    }
-
-    private enum AutoCompleteDirection
-    {
-        Forward,
-        Backward,
     }
 }

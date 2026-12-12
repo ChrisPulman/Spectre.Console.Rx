@@ -4,7 +4,7 @@ internal static partial class AnsiDetector
 {
     private static readonly string[] _termPrefixes =
     [
-        "xterm", "rxvt", "eterm", "screen", "vt100", "vt102", "vt220", "vt320", "st-256color",
+        "xterm", "rxvt", "eterm", "screen", "vt100", "vt102", "vt220", "vt320", "st-256color", "foot", "wezterm",
     ];
 
     private static readonly string[] _termFragments =
@@ -79,24 +79,18 @@ internal static partial class AnsiDetector
     {
         // Check if the terminal is of type ANSI/VT100/xterm compatible.
         var term = Environment.GetEnvironmentVariable("TERM");
-        if (!string.IsNullOrWhiteSpace(term))
-        {
-            if (_termPrefixes.Any(prefix => term.StartsWith(prefix, StringComparison.Ordinal)) ||
-                _termFragments.Any(fragment => term.Contains(fragment)))
-            {
-                return (true, false);
-            }
-        }
-
-        return (false, true);
+        var supported = IsAnsiTerminal(term);
+        return (supported, !supported);
     }
+
+    internal static bool IsAnsiTerminal(string? term) => term is not null && !string.IsNullOrWhiteSpace(term) &&
+        (_termPrefixes.Any(prefix => term.StartsWith(prefix, StringComparison.Ordinal)) ||
+         _termFragments.Any(fragment => term.Contains(fragment)));
 
     private static partial class Windows
     {
         private const int StdOutputHandle = -11;
         private const int StdErrorHandle = -12;
-        private const uint EnableVirtualTerminalProcessing = 0x0004;
-        private const uint DisableNewlineAutoReturn = 0x0008;
 
 #if NETFRAMEWORK
         [DllImport("kernel32.dll")]
@@ -124,47 +118,51 @@ internal static partial class AnsiDetector
 
         public static bool SupportsAnsi(bool upgrade, bool stdError, out bool isLegacy)
         {
-            isLegacy = false;
-
-            try
-            {
-                var @out = GetStdHandle(stdError ? StdErrorHandle : StdOutputHandle);
-                if (!GetConsoleMode(@out, out var mode))
+            IntPtr handle = default;
+            var result = NegotiateWindowsMode(upgrade,
+                () =>
                 {
-                    // Could not get console mode, try TERM (set in cygwin, WSL-Shell).
-                    var (ansiFromTerm, legacyFromTerm) = DetectFromTerm();
+                    handle = GetStdHandle(stdError ? StdErrorHandle : StdOutputHandle);
+                    return GetConsoleMode(handle, out var mode) ? mode : null;
+                },
+                mode => SetConsoleMode(handle, mode), DetectFromTerm);
+            isLegacy = result.LegacyConsole;
+            return result.SupportsAnsi;
+        }
+    }
 
-                    isLegacy = ansiFromTerm ? legacyFromTerm : isLegacy;
-                    return ansiFromTerm;
+    internal static (bool SupportsAnsi, bool LegacyConsole) NegotiateWindowsMode(
+        bool upgrade, Func<uint?> getMode, Func<uint, bool> setMode,
+        Func<(bool SupportsAnsi, bool LegacyConsole)> detectFromTerm)
+    {
+        const uint enableVirtualTerminalProcessing = 0x0004;
+        const uint disableNewlineAutoReturn = 0x0008;
+        var legacy = false;
+        try
+        {
+            var mode = getMode();
+            if (mode is null)
+            {
+                var fallback = detectFromTerm();
+                return (fallback.SupportsAnsi, fallback.SupportsAnsi && fallback.LegacyConsole);
+            }
+
+            if ((mode.Value & enableVirtualTerminalProcessing) == 0)
+            {
+                legacy = true;
+                if (!upgrade || !setMode(mode.Value | enableVirtualTerminalProcessing | disableNewlineAutoReturn))
+                {
+                    return (false, legacy);
                 }
 
-                if ((mode & EnableVirtualTerminalProcessing) == 0)
-                {
-                    isLegacy = true;
-
-                    if (!upgrade)
-                    {
-                        return false;
-                    }
-
-                    // Try enable ANSI support.
-                    mode |= EnableVirtualTerminalProcessing | DisableNewlineAutoReturn;
-                    if (!SetConsoleMode(@out, mode))
-                    {
-                        // Enabling failed.
-                        return false;
-                    }
-
-                    isLegacy = false;
-                }
-
-                return true;
+                legacy = false;
             }
-            catch
-            {
-                // All we know here is that we don't support ANSI.
-                return false;
-            }
+
+            return (true, legacy);
+        }
+        catch
+        {
+            return (false, legacy);
         }
     }
 }

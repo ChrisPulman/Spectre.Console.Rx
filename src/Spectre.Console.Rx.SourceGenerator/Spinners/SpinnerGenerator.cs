@@ -11,6 +11,8 @@ namespace Spectre.Console.Rx.SourceGenerator.Spinners;
 [Generator]
 public class SpinnerGenerator : IIncrementalGenerator
 {
+    private static readonly Encoding _utf8NoBom = new UTF8Encoding(false);
+
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -57,7 +59,7 @@ public class SpinnerGenerator : IIncrementalGenerator
             }
 
             var source = SpinnerEmitter.Emit(models);
-            spc.AddSource("Spinner.Generated.g.cs", SourceText.From(source, Encoding.UTF8));
+            spc.AddSource("Spinner.Generated.g.cs", SourceText.From(source, _utf8NoBom));
         });
     }
 }

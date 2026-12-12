@@ -38,7 +38,7 @@ internal static class SpinnerParser
 
     private static void ParseSpinners(string json, List<SpinnerModel> spinners, bool pascalizeNames)
     {
-        var document = JsonDocument.Parse(json);
+        using var document = JsonDocument.Parse(json);
 
         foreach (var property in document.RootElement.EnumerateObject())
         {
@@ -55,6 +55,11 @@ internal static class SpinnerParser
                     ?? throw new InvalidOperationException($"Spinner {name} has null frame");
                 // Escape backslashes for C# string literals
                 frames.Add(frameStr.Replace(@"\", @"\\"));
+            }
+
+            if (frames.Count < 2 || !frames.Exists(frame => !string.Equals(frame, frames[0], StringComparison.Ordinal)))
+            {
+                continue;
             }
 
             var normalizedName = pascalizeNames ? Pascalize(name) : name;

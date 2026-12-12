@@ -49,8 +49,7 @@ public sealed class Profile(IAnsiConsoleOutput @out, Capabilities capabilities, 
             // Reset the width and height if this is a terminal.
             if (value.IsTerminal)
             {
-                _width = null;
-                _height = null;
+                ResetSize();
             }
         }
     }
@@ -78,7 +77,11 @@ public sealed class Profile(IAnsiConsoleOutput @out, Capabilities capabilities, 
     /// </summary>
     public int Width
     {
-        get => _width ?? _out.Width;
+        get
+        {
+            var width = _width ?? _out.Width;
+            return width > 0 ? width : Constants.DefaultTerminalWidth;
+        }
         set
         {
             if (value <= 0)
@@ -95,7 +98,11 @@ public sealed class Profile(IAnsiConsoleOutput @out, Capabilities capabilities, 
     /// </summary>
     public int Height
     {
-        get => _height ?? _out.Height;
+        get
+        {
+            var height = _height ?? _out.Height;
+            return height > 0 ? height : Constants.DefaultTerminalHeight;
+        }
         set
         {
             if (value <= 0)
@@ -117,6 +124,15 @@ public sealed class Profile(IAnsiConsoleOutput @out, Capabilities capabilities, 
         {
             _capabilities = value ?? throw new InvalidOperationException("Profile capabilities cannot be null");
         }
+    }
+
+    /// <summary>
+    /// Resets the width and height to use the current output size.
+    /// </summary>
+    public void ResetSize()
+    {
+        _width = null;
+        _height = null;
     }
 
     /// <summary>

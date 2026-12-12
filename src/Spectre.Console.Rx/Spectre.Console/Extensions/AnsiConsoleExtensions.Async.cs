@@ -45,55 +45,57 @@ public static class SpinnerExtensions
 
         style ??= Style.Plain;
         var currentFrame = 0;
-        var cancellationTokenSource = new CancellationTokenSource();
+        using var cancellation = new CancellationTokenSource();
+        var token = cancellation.Token;
 
-        // Start spinner animation in background
-        var spinnerTask = Task.Run(
-            async () =>
-            {
-                while (!cancellationTokenSource.Token.IsCancellationRequested)
-                {
-                    ansiConsole.Cursor.Show(false);
-
-                    var spinnerFrame = spinner.Frames[currentFrame];
-
-                    // Write the spinner frame
-                    ansiConsole.Write(new Text(spinnerFrame, style));
-                    ansiConsole.WriteAnsi(w => w.CursorLeft(spinnerFrame.Length));
-
-                    currentFrame = (currentFrame + 1) % spinner.Frames.Count;
-                    await Task.Delay(spinner.Interval, cancellationTokenSource.Token);
-                }
-            }, cancellationTokenSource.Token);
+        var animation = Task.Run(AnimateAsync);
 
         try
         {
-            // Wait for the actual task to complete
             if (task is Task<T> taskWithResult)
             {
-                var result = await taskWithResult;
-                await cancellationTokenSource.CancelAsync();
-                await spinnerTask.ContinueWith(_ => { }, TaskContinuationOptions.OnlyOnCanceled);
-
-                return result;
+                return await taskWithResult;
             }
-            else
-            {
-                await task;
-                await cancellationTokenSource.CancelAsync();
-                await spinnerTask.ContinueWith(_ => { }, TaskContinuationOptions.OnlyOnCanceled);
 
-                return default;
-            }
+            await task;
+            return default;
         }
         finally
         {
-            var spinnerFrame = spinner.Frames[currentFrame];
+            try
+            {
+                await cancellation.CancelAsync();
+                await animation;
+            }
+            finally
+            {
+                var spinnerFrame = spinner.Frames[currentFrame];
+                ansiConsole.Write(new string(' ', spinnerFrame.Length));
+                ansiConsole.WriteAnsi(w => w.CursorLeft(spinnerFrame.Length));
+                ansiConsole.Cursor.Show();
+            }
+        }
 
-            ansiConsole.Write(new string(' ', spinnerFrame.Length));
-            ansiConsole.WriteAnsi(w => w.CursorLeft(spinnerFrame.Length));
-            ansiConsole.Cursor.Show();
-            await cancellationTokenSource.CancelAsync();
+        async Task AnimateAsync()
+        {
+            while (!token.IsCancellationRequested)
+            {
+                ansiConsole.Cursor.Show(false);
+
+                var spinnerFrame = spinner.Frames[currentFrame];
+                ansiConsole.Write(new Text(spinnerFrame, style));
+                ansiConsole.WriteAnsi(w => w.CursorLeft(spinnerFrame.Length));
+                currentFrame = (currentFrame + 1) % spinner.Frames.Count;
+
+                try
+                {
+                    await Task.Delay(spinner.Interval, token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    return;
+                }
+            }
         }
     }
 }

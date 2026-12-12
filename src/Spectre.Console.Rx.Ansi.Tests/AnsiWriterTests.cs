@@ -3,6 +3,16 @@ namespace Spectre.Console.Rx.Ansi.Tests;
 public sealed class AnsiWriterTests
 {
     [Test]
+    public async Task BeginLink_WithoutId_EmitsEmptyParametersField()
+    {
+        var fixture = new AnsiFixture();
+
+        fixture.Writer.BeginLink("https://spectreconsole.net").Write("Spectre Console").EndLink();
+
+        await Assert.That(fixture.Output).IsEqualTo("\e]8;;https://spectreconsole.net\e\\Spectre Console\e]8;;\e\\");
+    }
+
+    [Test]
     public async Task Should_Write_Expected_Ansi()
     {
         // Given

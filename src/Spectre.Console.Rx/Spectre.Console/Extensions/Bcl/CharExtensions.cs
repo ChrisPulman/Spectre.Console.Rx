@@ -14,5 +14,5 @@ public static partial class CharExtensions
     public static int GetCellWidth(this char character) => Cell.GetCellLength(character);
 #endif
 
-    internal static bool IsDigit(this char character, int min = 0) => char.IsDigit(character) && character >= (char)min;
+    internal static bool IsDigit(this char character, char min = '0') => character >= min && character <= '9';
 }

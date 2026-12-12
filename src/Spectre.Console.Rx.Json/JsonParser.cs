@@ -10,7 +10,13 @@ internal sealed class JsonParser : IJsonParser
         {
             var tokens = JsonTokenizer.Tokenize(json);
             var reader = new JsonTokenReader(tokens);
-            return ParseElement(reader);
+            var value = ParseElement(reader);
+            if (!reader.Eof)
+            {
+                throw new InvalidOperationException("Unexpected token after the root value");
+            }
+
+            return value;
         }
         catch
         {

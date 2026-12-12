@@ -11,6 +11,8 @@ namespace Spectre.Console.Rx.SourceGenerator.Colors;
 [Generator]
 public class ColorGenerator : IIncrementalGenerator
 {
+    private static readonly Encoding _utf8NoBom = new UTF8Encoding(false);
+
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -50,15 +52,15 @@ public class ColorGenerator : IIncrementalGenerator
 
             // Generate Color.Generated.g.cs
             var colorSource = ColorEmitter.EmitColorProperties(colorModels);
-            spc.AddSource("Color.Generated.g.cs", SourceText.From(colorSource, Encoding.UTF8));
+            spc.AddSource("Color.Generated.g.cs", SourceText.From(colorSource, _utf8NoBom));
 
             // Generate ColorPalette.Generated.g.cs
             var paletteSource = ColorEmitter.EmitColorPalette(colorModels);
-            spc.AddSource("ColorPalette.Generated.g.cs", SourceText.From(paletteSource, Encoding.UTF8));
+            spc.AddSource("ColorPalette.Generated.g.cs", SourceText.From(paletteSource, _utf8NoBom));
 
             // Generate ColorTable.Generated.g.cs
             var tableSource = ColorEmitter.EmitColorTable(colorModels);
-            spc.AddSource("ColorTable.Generated.g.cs", SourceText.From(tableSource, Encoding.UTF8));
+            spc.AddSource("ColorTable.Generated.g.cs", SourceText.From(tableSource, _utf8NoBom));
         });
     }
 }

@@ -8,9 +8,8 @@ namespace Spectre.Console.Rx;
 /// </summary>
 public static class AnsiConsoleRx
 {
-    private static readonly object _lock = new();
-    private static readonly List<ProgressTask> _tasks = [];
     private static readonly SemaphoreSlim _lockTillComplete = new(1, 1);
+    private static readonly ConditionalWeakTable<ProgressContext, List<ProgressTask>> _addedProgressTasks = new();
     private static readonly ConditionalWeakTable<ProgressContext, ContextCompletion> _progressCompletions = new();
     private static readonly ConditionalWeakTable<StatusContext, ContextCompletion> _statusCompletions = new();
     private static readonly ConditionalWeakTable<LiveDisplayContext, ContextCompletion> _liveCompletions = new();
@@ -41,7 +40,7 @@ public static class AnsiConsoleRx
                     observer.OnNext(ctx);
                     await WaitUntilAsync(() => completion.IsCompleted || (ctx.HasStartedTasks && ctx.IsFinished), cancellationToken).ConfigureAwait(false);
                 })
-                .ConfigureAwait(false), clearProgressTasks: true);
+                .ConfigureAwait(false));
 
     /// <summary>
     /// Creates a status observable.
@@ -94,7 +93,7 @@ public static class AnsiConsoleRx
     /// </summary>
     /// <param name="source">The source.</param>
     /// <param name="func">The task factory.</param>
-    /// <returns>The context and tasks added.</returns>
+    /// <returns>The context and the tasks added through this method for that context.</returns>
     public static IObservable<(ProgressContext context, ProgressTask[] tasks)> AddTasks(this IObservable<ProgressContext> source, Func<ProgressContext, ProgressTask[]> func)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -102,12 +101,12 @@ public static class AnsiConsoleRx
 
         return source.Select(ctx =>
         {
-            lock (_lock)
+            var tasks = _addedProgressTasks.GetValue(ctx, static _ => []);
+            lock (tasks)
             {
-                _tasks.AddRange(func(ctx));
+                tasks.AddRange(func(ctx));
+                return (ctx, tasks.ToArray());
             }
-
-            return (ctx, _tasks.ToArray());
         }).SubscribeOn(Scheduler);
     }
 
@@ -224,14 +223,13 @@ public static class AnsiConsoleRx
     }
 
     private static IObservable<TContext> CreateExclusiveObservable<TContext>(
-        Func<IObserver<TContext>, CancellationToken, Task> run,
-        bool clearProgressTasks = false) =>
+        Func<IObserver<TContext>, CancellationToken, Task> run) =>
         Signal.Create<TContext>(observer =>
             {
                 var cancellation = new CancellationDisposable();
                 var scheduled = Scheduler.Schedule(RxVoid.Default, (_, _) =>
                 {
-                    _ = RunObserverAsync(observer, cancellation.Token, run, clearProgressTasks);
+                    _ = RunObserverAsync(observer, cancellation.Token, run);
                     return EmptyDisposable.Instance;
                 });
 
@@ -242,11 +240,9 @@ public static class AnsiConsoleRx
     private static async Task RunObserverAsync<TContext>(
         IObserver<TContext> observer,
         CancellationToken cancellationToken,
-        Func<IObserver<TContext>, CancellationToken, Task> run,
-        bool clearProgressTasks)
+        Func<IObserver<TContext>, CancellationToken, Task> run)
     {
         Exception? error = null;
-        var completed = false;
         var locked = false;
 
         try
@@ -254,36 +250,29 @@ public static class AnsiConsoleRx
             await _lockTillComplete.WaitAsync(cancellationToken).ConfigureAwait(false);
             locked = true;
             await run(observer, cancellationToken).ConfigureAwait(false);
-            completed = !cancellationToken.IsCancellationRequested;
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-        }
-        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception ex)
         {
             error = ex;
         }
         finally
         {
-            if (clearProgressTasks)
-            {
-                lock (_lock)
-                {
-                    _tasks.Clear();
-                }
-            }
-
             if (locked)
             {
                 _lockTillComplete.Release();
             }
         }
 
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
         if (error is not null)
         {
             observer.OnError(error);
         }
-        else if (completed)
+        else
         {
             observer.OnCompleted();
         }
