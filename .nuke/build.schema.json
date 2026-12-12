@@ -75,7 +75,6 @@
               "Clean",
               "Compile",
               "Pack",
-              "Print",
               "Restore"
             ]
           }
@@ -93,7 +92,6 @@
               "Clean",
               "Compile",
               "Pack",
-              "Print",
               "Restore"
             ]
           }

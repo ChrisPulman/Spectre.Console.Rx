@@ -2,10 +2,7 @@ using Nuke.Common;
 using Nuke.Common.Git;
 using Nuke.Common.IO;
 using Nuke.Common.ProjectModel;
-using Nuke.Common.Tooling;
-using Nuke.Common.Tools.NerdbankGitVersioning;
 using Nuke.Common.Tools.DotNet;
-using Serilog;
 using static Nuke.Common.Tools.DotNet.DotNetTasks;
 using CP.BuildTools;
 
@@ -23,14 +20,10 @@ sealed partial class Build : NukeBuild
 
     [GitRepository] readonly GitRepository Repository;
     [Solution] readonly Solution Solution;
-    [NerdbankGitVersioning] readonly NerdbankGitVersioning NerdbankVersioning;
     [Parameter("Configuration to build - Default is 'Debug' (local) or 'Release' (server)")]
     readonly Configuration Configuration = IsLocalBuild ? Configuration.Debug : Configuration.Release;
 
     AbsolutePath PackagesDirectory => RootDirectory / "output";
-
-    Target Print => _ => _
-        .Executes(() => Log.Information("NerdbankVersioning = {Value}", NerdbankVersioning.NuGetPackageVersion));
 
     Target Clean => _ => _
         .Before(Restore)
@@ -49,7 +42,7 @@ sealed partial class Build : NukeBuild
         .Executes(() => DotNetRestore(s => s.SetProjectFile(Solution)));
 
     Target Compile => _ => _
-        .DependsOn(Restore, Print)
+        .DependsOn(Restore)
         .Executes(() => DotNetBuild(s => s
                 .SetProjectFile(Solution)
                 .SetConfiguration(Configuration.ToString())
@@ -65,7 +58,6 @@ sealed partial class Build : NukeBuild
                 DotNetPack(settings => settings
                     .SetProject(Solution)
                     .SetConfiguration(Configuration.ToString())
-                    .SetVersion(NerdbankVersioning.NuGetPackageVersion)
                     .SetOutputDirectory(PackagesDirectory)
                     .EnableNoBuild()
                     .EnableNoRestore());
