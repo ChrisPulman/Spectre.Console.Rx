@@ -18,8 +18,8 @@ name: BuildOnly
 
 on:
   push:
-    branches-ignore:
-      - main
+    branches:
+      - '**'
 
 jobs:
   windows-latest:

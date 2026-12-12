@@ -1,8 +1,24 @@
 name: BuildDeploy
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version component to increment
+        type: choice
+        required: true
+        default: major
+        options: [major, minor, patch]
+      channel:
+        description: Release channel (none for stable)
+        type: choice
+        required: true
+        default: none
+        options: [none, alpha, beta, rc]
+
+concurrency:
+  group: nuget-release
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -13,11 +29,12 @@ env:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     outputs:
-      package-version: ${{ steps.nbgv.outputs.NuGetPackageVersion }}
-      release-version: ${{ steps.nbgv.outputs.SemVer2 }}
-      source-sha: ${{ steps.nbgv.outputs.GitCommitId }}
+      package-version: ${{ steps.minver.outputs.NuGetPackageVersion }}
+      release-version: ${{ steps.minver.outputs.SemVer2 }}
+      source-sha: ${{ steps.minver.outputs.GitCommitId }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,12 +52,25 @@ jobs:
             **/*.csproj
             **/global.json
 
-      - name: Stamp the release version
-        id: nbgv
-        uses: dotnet/nbgv@5979065eb4eefc4a7aac13b1a0c757c2caf1902e
+      - name: Select the release version
+        id: version
+        env:
+          VERSION_BUMP: ${{ inputs.bump }}
+          RELEASE_CHANNEL: ${{ inputs.channel }}
+        run: |
+          $floor = dotnet msbuild src/Spectre.Console.Rx/Spectre.Console.Rx.csproj -nologo -getProperty:MinVerMinimumMajorMinor
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Could not read the MinVer release floor.'
+          }
+          $version = ./build/Get-ReleaseVersion.ps1 -Bump $env:VERSION_BUMP -Channel $env:RELEASE_CHANNEL -MinimumMajorMinor $floor
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Stamp the release version with MinVer
+        id: minver
+        uses: reactiveui/actions-common/.github/actions/minver@328a9bc8c0403e44969e5283389622094ceddd16
         with:
-          setAllVars: true
-          toolVersion: 3.10.94
+          tag-prefix: ''
+          version-override: ${{ steps.version.outputs.version }}
 
       - name: Build
         run: dotnet build $env:SOLUTION --configuration $env:CONFIGURATION -warnaserror
@@ -51,14 +81,9 @@ jobs:
           --no-build --max-parallel-test-modules 2
 
       - name: Pack unsigned NuGet packages
-        env:
-          PACKAGE_VERSION: ${{ steps.nbgv.outputs.NuGetPackageVersion }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:PACKAGE_VERSION)) {
-            throw 'NBGV did not return a package version.'
-          }
           # The assemblies already contain embedded PDBs.
-          dotnet pack $env:SOLUTION --configuration $env:CONFIGURATION --no-build --no-restore -p:PackageVersion=$env:PACKAGE_VERSION -p:IncludeSymbols=false --output unsigned
+          dotnet pack $env:SOLUTION --configuration $env:CONFIGURATION --no-build --no-restore -p:IncludeSymbols=false --output unsigned
 
       - name: Upload unsigned packages for signing
         uses: actions/upload-artifact@v7
@@ -149,4 +174,5 @@ jobs:
       version: ${{ needs.build.outputs.release-version }}
       tag: ${{ needs.build.outputs.release-version }}
       target: ${{ needs.build.outputs.source-sha }}
+      prerelease: ${{ inputs.channel != 'none' }}
       artifactName: signed-nuget

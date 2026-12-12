@@ -1,5 +1,7 @@
 # Spectre.Console.Rx
 
+![Spectre.Console.Rx logo](https://raw.githubusercontent.com/ChrisPulman/Spectre.Console.Rx/main/Images/readme-logo.png)
+
 Reactive console applications built on a Spectre.Console-compatible API.
 
 `Spectre.Console.Rx` provides observable-first entry points for live console
@@ -10,8 +12,6 @@ and testable console output.
 The console API builds on [Spectre.Console](https://github.com/spectreconsole/spectre.console)
 and uses [ReactiveUI.Primitives](https://reactiveui.net/documentation/primitives/)
 for observable operations and scheduling.
-
-![Alt](https://repobeats.axiom.co/api/embed/616d5f8ba9f6f0d24125b559aefbcbb763c3dc58.svg "Repobeats analytics image")
 
 - [Packages and installation](#packages)
 - [Quick start](#quick-start)
@@ -25,6 +25,8 @@ for observable operations and scheduling.
 Choose one family for the entire application, including test projects. Both families
 expose the same terminal types in the `Spectre.Console.Rx` namespaces. If you use
 both families in one project graph, the compiler can find duplicate types.
+
+![Either ReactiveUI Primitives or System.Reactive powers the same terminal UI for status, live displays, and progress. Optional packages add JSON and image rendering, ReactiveUI routing, and a test console.](https://raw.githubusercontent.com/ChrisPulman/Spectre.Console.Rx/main/Images/infographic.png)
 
 | Feature | Primitives package | System.Reactive package |
 | --- | --- | --- |
@@ -91,7 +93,7 @@ If a package or API from this checkout is unavailable in your feed, pack the
 solution from the repository root.
 
 ```bash
-dotnet pack src/Spectre.Console.Rx.slnx -c Release -o ../spectre-local-packages -p:PackageVersion=2.1.0-local.1
+dotnet pack src/Spectre.Console.Rx.slnx -c Release -o ../spectre-local-packages -p:MinVerVersionOverride=3.0.0-local.1
 ```
 
 Register the folder as a NuGet source, using its absolute path. From the
@@ -99,8 +101,8 @@ consumer's project directory, install the matching local version.
 
 ```bash
 dotnet nuget add source "<absolute-path-to-spectre-local-packages>" --name spectre-local
-dotnet add package Spectre.Console.Rx --version 2.1.0-local.1
-dotnet add package Spectre.Console.Rx.Image --version 2.1.0-local.1
+dotnet add package Spectre.Console.Rx --version 3.0.0-local.1
+dotnet add package Spectre.Console.Rx.Image --version 3.0.0-local.1
 ```
 
 Keep your usual sources enabled for third-party dependencies. Choose a fresh
@@ -1190,11 +1192,21 @@ Build with minimal output:
 dotnet build src/Spectre.Console.Rx.slnx --no-restore -v:minimal
 ```
 
-### Release signing
+### Release versioning and signing
 
-The [BuildDeploy workflow](.github/workflows/BuildDeploy.yml) builds and tests
-pushes to `main`, then uses Nerdbank.GitVersioning to version the packages. A
-separate Windows job signs the packaged Spectre DLLs with Authenticode and
+Run the [BuildDeploy workflow](.github/workflows/BuildDeploy.yml) manually on
+`main`. For the major release after `2.0.7`, use `major` and channel `none`
+to release `3.0.0`. Subsequent releases increment the selected component of
+the latest stable tag. The `alpha`, `beta`, and `rc` channels add numbered
+prerelease suffixes.
+
+MinVer 8.0.0 uses the repository's unprefixed version tags. The release
+workflow selects a version and passes it to MinVer for both the build and
+pack steps, keeping the assembly and package versions aligned. Local builds
+derive a prerelease version from Git history with a `3.0` minimum major/minor
+version. The GitHub release creates the tag after publishing succeeds.
+
+A separate Windows job signs the packaged Spectre DLLs with Authenticode and
 author-signs the NuGet archives with Certum and an RFC 3161 timestamp.
 The signing job verifies both signatures against the configured SHA-256
 certificate fingerprint and checks that the bundled Microsoft
@@ -1273,3 +1285,5 @@ Use smoke-test flags where available, or test rendering through
 
 This project is licensed under the MIT license. See `LICENSE` in the project
 root for details.
+
+[Repository activity chart](https://repobeats.axiom.co/api/embed/616d5f8ba9f6f0d24125b559aefbcbb763c3dc58.svg)
