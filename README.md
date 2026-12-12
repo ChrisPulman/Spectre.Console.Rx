@@ -1,5 +1,7 @@
 # Spectre.Console.Rx
 
+![Spectre.Console.Rx logo](https://raw.githubusercontent.com/ChrisPulman/Spectre.Console.Rx/main/Images/readme-logo.png)
+
 Reactive console applications built on a Spectre.Console-compatible API.
 
 `Spectre.Console.Rx` provides observable-first entry points for live console
@@ -10,8 +12,6 @@ and testable console output.
 The console API builds on [Spectre.Console](https://github.com/spectreconsole/spectre.console)
 and uses [ReactiveUI.Primitives](https://reactiveui.net/documentation/primitives/)
 for observable operations and scheduling.
-
-![Alt](https://repobeats.axiom.co/api/embed/616d5f8ba9f6f0d24125b559aefbcbb763c3dc58.svg "Repobeats analytics image")
 
 - [Packages and installation](#packages)
 - [Quick start](#quick-start)
@@ -25,6 +25,8 @@ for observable operations and scheduling.
 Choose one family for the entire application, including test projects. Both families
 expose the same terminal types in the `Spectre.Console.Rx` namespaces. If you use
 both families in one project graph, the compiler can find duplicate types.
+
+![Either ReactiveUI Primitives or System.Reactive powers the same terminal UI for status, live displays, and progress. Optional packages add JSON and image rendering, ReactiveUI routing, and a test console.](https://raw.githubusercontent.com/ChrisPulman/Spectre.Console.Rx/main/Images/infographic.png)
 
 | Feature | Primitives package | System.Reactive package |
 | --- | --- | --- |
@@ -1283,3 +1285,5 @@ Use smoke-test flags where available, or test rendering through
 
 This project is licensed under the MIT license. See `LICENSE` in the project
 root for details.
+
+[Repository activity chart](https://repobeats.axiom.co/api/embed/616d5f8ba9f6f0d24125b559aefbcbb763c3dc58.svg)
