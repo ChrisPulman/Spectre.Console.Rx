@@ -147,9 +147,9 @@ internal static class JsonTokenizer
 
         // Digits
         var current = buffer.Peek();
-        if (current.IsDigit(min: 1))
+        if (current.IsDigit(min: '1'))
         {
-            ReadDigits(buffer, accumulator, min: 1);
+            ReadDigits(buffer, accumulator);
         }
         else if (current == '0')
         {
@@ -186,18 +186,17 @@ internal static class JsonTokenizer
         return new JsonToken(JsonTokenType.Number, accumulator.ToString());
     }
 
-    private static void ReadDigits(StringBuffer buffer, StringBuilder accumulator, int min = 0)
+    private static void ReadDigits(StringBuffer buffer, StringBuilder accumulator)
     {
-        while (!buffer.Eof)
+        if (!buffer.Peek().IsDigit())
         {
-            var current = buffer.Peek();
-            if (!current.IsDigit(min))
-            {
-                break;
-            }
-
-            buffer.Read(); // Consume
-            accumulator.Append(current);
+            throw new InvalidOperationException("Expected a digit");
         }
+
+        do
+        {
+            accumulator.Append(buffer.Read());
+        }
+        while (buffer.Peek().IsDigit());
     }
 }

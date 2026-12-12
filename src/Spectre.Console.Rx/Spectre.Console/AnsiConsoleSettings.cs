@@ -22,6 +22,15 @@ public sealed class AnsiConsoleSettings
     public IAnsiConsoleOutput? Out { get; set; }
 
     /// <summary>
+    /// Gets or sets the input. The console uses its default input when this is <see langword="null"/>.
+    /// </summary>
+    /// <remarks>
+    /// Set <see cref="Interactive"/> to <see cref="InteractionSupport.Yes"/> to enable prompts
+    /// with custom input when automatic interactivity detection would disable them.
+    /// </remarks>
+    public IAnsiConsoleInput? In { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether or not the
     /// terminal is interactive or not.
     /// </summary>

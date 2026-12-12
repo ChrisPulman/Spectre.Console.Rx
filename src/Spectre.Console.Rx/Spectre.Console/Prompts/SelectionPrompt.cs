@@ -14,6 +14,9 @@ namespace Spectre.Console.Rx;
 public sealed class SelectionPrompt<T>(IEqualityComparer<T>? comparer = null) : IPrompt<T>, IListPromptStrategy<T>
     where T : notnull
 {
+    private T? _defaultValue;
+    private bool _hasDefaultValue;
+
     private readonly ListPromptTree<T> _tree = new ListPromptTree<T>(comparer ?? EqualityComparer<T>.Default);
 
     /// <summary>
@@ -79,7 +82,15 @@ public sealed class SelectionPrompt<T>(IEqualityComparer<T>? comparer = null) : 
     /// Gets or sets the choice to show as selected when the prompt is first displayed.
     /// By default the first choice is selected.
     /// </summary>
-    public T? DefaultValue { get; set; }
+    public T? DefaultValue
+    {
+        get => _defaultValue;
+        set
+        {
+            _defaultValue = value;
+            _hasDefaultValue = true;
+        }
+    }
 
     /// <summary>
     /// Gets or sets a Func that will be triggered if Cancel is triggered by the 'ESC' key.
@@ -249,7 +260,7 @@ public sealed class SelectionPrompt<T>(IEqualityComparer<T>? comparer = null) : 
     /// <inheritdoc/>
     int IListPromptStrategy<T>.CalculateInitialIndex(IReadOnlyList<ListPromptItem<T>> nodes)
     {
-        if (DefaultValue is not null)
+        if (_hasDefaultValue && DefaultValue is not null)
         {
             return _tree.IndexOf(DefaultValue) ?? 0;
         }

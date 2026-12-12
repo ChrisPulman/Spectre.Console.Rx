@@ -101,7 +101,46 @@ public sealed class AnsiMarkup(AnsiWriter writer)
             throw new InvalidOperationException("Unbalanced markup stack. Did you forget to close a tag?");
         }
 
+        ResolveAutoLinks(result);
         return result;
+    }
+
+    private static void ResolveAutoLinks(List<AnsiMarkupSegment> segments)
+    {
+        for (var start = 0; start < segments.Count; start++)
+        {
+            var link = segments[start].Link;
+            if (link?.Url != Constants.EmptyLink)
+            {
+                continue;
+            }
+
+            var end = start + 1;
+            while (end < segments.Count && ReferenceEquals(segments[end].Link, link))
+            {
+                end++;
+            }
+
+            var url = segments[start].Text;
+            if (end > start + 1)
+            {
+                var builder = new StringBuilder(url);
+                for (var index = start + 1; index < end; index++)
+                {
+                    builder.Append(segments[index].Text);
+                }
+
+                url = builder.ToString();
+            }
+
+            var resolvedLink = new Link(url);
+            for (var index = start; index < end; index++)
+            {
+                segments[index].Link = resolvedLink;
+            }
+
+            start = end - 1;
+        }
     }
 
     /// <summary>
@@ -181,7 +220,7 @@ public sealed class AnsiMarkupSegment(string text, Style style, Link? link)
     /// <summary>
     /// Gets the segment link.
     /// </summary>
-    public Link? Link { get; } = link;
+    public Link? Link { get; internal set; } = link;
 
     /// <inheritdoc />
     public override string ToString()

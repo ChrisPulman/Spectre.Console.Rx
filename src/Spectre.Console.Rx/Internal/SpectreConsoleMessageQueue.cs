@@ -38,12 +38,7 @@ internal sealed class SpectreConsoleMessageQueue<T> : IDisposable
     public T Receive()
     {
         _sync.Wait();
-        if (!_queue.TryDequeue(out var result))
-        {
-            throw new InvalidOperationException("The queue is empty");
-        }
-
-        return result;
+        return Dequeue();
     }
 
     /// <summary>
@@ -56,14 +51,7 @@ internal sealed class SpectreConsoleMessageQueue<T> : IDisposable
     public T Receive(CancellationToken cancellationToken)
     {
         _sync.Wait(cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (!_queue.TryDequeue(out var result))
-        {
-            throw new InvalidOperationException("The queue is empty");
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
-        return result;
+        return Dequeue();
     }
 
     /// <summary>
@@ -73,12 +61,7 @@ internal sealed class SpectreConsoleMessageQueue<T> : IDisposable
     public async Task<T> ReceiveAsync()
     {
         await _sync.WaitAsync();
-        if (!_queue.TryDequeue(out var result))
-        {
-            throw new InvalidOperationException("The queue is empty");
-        }
-
-        return result;
+        return Dequeue();
     }
 
     /// <summary>
@@ -90,14 +73,7 @@ internal sealed class SpectreConsoleMessageQueue<T> : IDisposable
     public async Task<T> ReceiveAsync(CancellationToken cancellationToken)
     {
         await _sync.WaitAsync(cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (!_queue.TryDequeue(out var result))
-        {
-            throw new InvalidOperationException("The queue is empty");
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
-        return result;
+        return Dequeue();
     }
 
     /// <summary>
@@ -107,7 +83,16 @@ internal sealed class SpectreConsoleMessageQueue<T> : IDisposable
     /// <returns>True if a message is available, otherwise false. If the result is false <paramref name="result"/> is undefined.</returns>
     /// <remarks>This function never waits.</remarks>
     public bool Poll(out T result)
-        => _queue.TryDequeue(out result!);
+    {
+        if (!_sync.Wait(0))
+        {
+            result = default!;
+            return false;
+        }
+
+        result = Dequeue();
+        return true;
+    }
 
     /// <summary>
     /// Performs application-defined tasks associated with freeing, releasing, or resetting unmanaged resources.
@@ -116,6 +101,16 @@ internal sealed class SpectreConsoleMessageQueue<T> : IDisposable
     {
         Dispose(disposing: true);
         GC.SuppressFinalize(this);
+    }
+
+    private T Dequeue()
+    {
+        if (!_queue.TryDequeue(out var result))
+        {
+            throw new InvalidOperationException("The queue is empty");
+        }
+
+        return result;
     }
 
     private void Dispose(bool disposing)

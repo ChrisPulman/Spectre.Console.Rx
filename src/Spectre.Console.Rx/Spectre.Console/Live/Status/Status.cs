@@ -100,7 +100,7 @@ public sealed class Status(IAnsiConsole console)
         progress.Columns(new ProgressColumn[]
         {
                 spinnerColumn,
-                new TaskDescriptionColumn(),
+                new TaskDescriptionColumn { Wrap = true, Alignment = Justify.Left },
         });
 
         return await progress.StartAsync(async ctx =>

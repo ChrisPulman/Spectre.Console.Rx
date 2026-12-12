@@ -15,12 +15,6 @@ internal static partial class ColorPalette
 
     public static Color ExactOrClosest(ColorSystem system, Color color)
     {
-        var exact = Exact(system, color);
-        return exact ?? Closest(system, color);
-    }
-
-    private static Color? Exact(ColorSystem system, Color color)
-    {
         if (system == ColorSystem.TrueColor)
         {
             return color;
@@ -34,27 +28,15 @@ internal static partial class ColorPalette
             _ => throw new NotSupportedException(),
         };
 
-        return palette
+        var exact = palette
             .Where(c => c.Equals(color))
             .Cast<Color?>()
             .FirstOrDefault();
+        return exact ?? Closest(palette, color);
     }
 
-    private static Color Closest(ColorSystem system, Color color)
+    private static Color Closest(IReadOnlyList<Color> palette, Color color)
     {
-        if (system == ColorSystem.TrueColor)
-        {
-            return color;
-        }
-
-        var palette = system switch
-        {
-            ColorSystem.Legacy => Legacy,
-            ColorSystem.Standard => Standard,
-            ColorSystem.EightBit => EightBit,
-            _ => throw new NotSupportedException(),
-        };
-
         // https://stackoverflow.com/a/9085524
         static double Distance(Color first, Color second)
         {

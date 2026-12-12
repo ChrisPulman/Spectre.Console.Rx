@@ -10,6 +10,7 @@ public sealed class Grid : JustInTimeRenderable, IExpandable
 
     private bool _expand;
     private bool _padRightCell;
+    private int? _width;
 
     /// <summary>
     /// Gets the grid columns.
@@ -31,7 +32,11 @@ public sealed class Grid : JustInTimeRenderable, IExpandable
     /// <summary>
     /// Gets or sets the width of the grid.
     /// </summary>
-    public int? Width { get; set; }
+    public int? Width
+    {
+        get => _width;
+        set => MarkAsDirty(() => _width = value);
+    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Grid"/> class.
@@ -101,6 +106,7 @@ public sealed class Grid : JustInTimeRenderable, IExpandable
     {
         var table = new Table
         {
+            Expand = Expand,
             Border = TableBorder.None,
             ShowHeaders = false,
             IsGrid = true,
@@ -110,13 +116,20 @@ public sealed class Grid : JustInTimeRenderable, IExpandable
 
         foreach (var column in _columns)
         {
-            table.AddColumn(new TableColumn(string.Empty)
+            var tableColumn = new TableColumn(string.Empty)
             {
                 Width = column.Width,
                 NoWrap = column.NoWrap,
                 Padding = column.Padding ?? new Padding(0, 0, 2, 0),
                 Alignment = column.Alignment,
-            });
+            };
+
+            if (column.ProportionalWidth is { } proportionalWidth)
+            {
+                tableColumn.SetProportionalWidth(proportionalWidth);
+            }
+
+            table.AddColumn(tableColumn);
         }
 
         foreach (var row in _rows)

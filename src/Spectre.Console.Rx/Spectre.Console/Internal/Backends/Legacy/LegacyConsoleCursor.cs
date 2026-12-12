@@ -1,8 +1,10 @@
 namespace Spectre.Console.Rx;
 
-internal sealed class LegacyConsoleCursor : IAnsiConsoleCursor
+internal sealed class LegacyConsoleCursor(TerminalOperations? terminal = null) : IAnsiConsoleCursor
 {
-    public void Show(bool show) => TryConsoleOperation(() => System.Console.CursorVisible = show);
+    private readonly TerminalOperations _terminal = terminal ?? TerminalOperations.System;
+
+    public void Show(bool show) => TryConsoleOperation(() => _terminal.SetCursorVisible(show));
 
     public void Move(CursorDirection direction, int steps)
     {
@@ -16,16 +18,16 @@ internal sealed class LegacyConsoleCursor : IAnsiConsoleCursor
             switch (direction)
             {
                 case CursorDirection.Up:
-                    System.Console.CursorTop -= steps;
+                    _terminal.SetCursorTop(_terminal.GetCursorTop() - steps);
                     break;
                 case CursorDirection.Down:
-                    System.Console.CursorTop += steps;
+                    _terminal.SetCursorTop(_terminal.GetCursorTop() + steps);
                     break;
                 case CursorDirection.Left:
-                    System.Console.CursorLeft -= steps;
+                    _terminal.SetCursorLeft(_terminal.GetCursorLeft() - steps);
                     break;
                 case CursorDirection.Right:
-                    System.Console.CursorLeft += steps;
+                    _terminal.SetCursorLeft(_terminal.GetCursorLeft() + steps);
                     break;
             }
         });
@@ -33,12 +35,17 @@ internal sealed class LegacyConsoleCursor : IAnsiConsoleCursor
 
     public void SetPosition(int x, int y) => TryConsoleOperation(() =>
                                                   {
-                                                      System.Console.CursorLeft = x;
-                                                      System.Console.CursorTop = y;
+                                                      _terminal.SetCursorLeft(x);
+                                                      _terminal.SetCursorTop(y);
                                                   });
 
-    private static void TryConsoleOperation(Action action)
+    private void TryConsoleOperation(Action action)
     {
+        if (_terminal.IsOutputRedirected())
+        {
+            return;
+        }
+
         try
         {
             action();

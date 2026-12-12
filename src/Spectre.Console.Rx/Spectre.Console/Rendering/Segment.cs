@@ -136,7 +136,7 @@ public class Segment
     /// Returns a new segment without any trailing line endings.
     /// </summary>
     /// <returns>A new segment without any trailing line endings.</returns>
-    public Segment StripLineEndings() => new Segment(Text.TrimEnd('\n').TrimEnd('\r'), Style);
+    public Segment StripLineEndings() => new Segment(Text.TrimEnd('\n').TrimEnd('\r'), Style, Link);
 
     /// <summary>
     /// Splits the segment at the offset.
@@ -173,15 +173,15 @@ public class Segment
         }
 
         return (
-            new Segment(Text.Substring(0, index), Style),
-            new Segment(Text.Substring(index, Text.Length - index), Style));
+            new Segment(Text.Substring(0, index), Style, Link),
+            new Segment(Text.Substring(index, Text.Length - index), Style, Link));
     }
 
     /// <summary>
     /// Clones the segment.
     /// </summary>
     /// <returns>A new segment that's identical to this one.</returns>
-    public Segment Clone() => new Segment(Text, Style);
+    public Segment Clone() => new Segment(Text, Style, Link, IsLineBreak, IsControlCode);
 
     /// <summary>
     /// Splits the provided segments into lines.
@@ -205,6 +205,13 @@ public class Segment
     public static List<SegmentLine> SplitLines(IEnumerable<Segment> segments, int maxWidth, int? height = null)
     {
         ArgumentNullException.ThrowIfNull(segments);
+
+        if (maxWidth <= 0)
+        {
+            // Nothing fits. The loop below would never make
+            // progress on a segment that takes up any cells.
+            return [];
+        }
 
         var lines = new List<SegmentLine>();
         var line = new SegmentLine();
@@ -259,7 +266,7 @@ public class Segment
                     {
                         if (parts[0].Length > 0)
                         {
-                            line.Add(new Segment(parts[0], segment.Style));
+                            line.Add(new Segment(parts[0], segment.Style, segment.Link));
                         }
                     }
 
@@ -338,32 +345,32 @@ public class Segment
             var splitted = SplitSegment(segment.Text, maxWidth);
             foreach (var str in splitted)
             {
-                result.Add(new Segment(str, segment.Style));
+                result.Add(new Segment(str, segment.Style, segment.Link));
             }
         }
         else if (overflow == Overflow.Crop)
         {
             if (maxWidth <= 0)
             {
-                result.Add(new Segment(string.Empty, segment.Style));
+                result.Add(new Segment(string.Empty, segment.Style, segment.Link));
             }
             else
             {
                 var truncated = Truncate(segment, maxWidth);
-                result.Add(truncated ?? new Segment(string.Empty, segment.Style));
+                result.Add(truncated ?? new Segment(string.Empty, segment.Style, segment.Link));
             }
         }
         else if (overflow == Overflow.Ellipsis)
         {
             if (Math.Max(0, maxWidth - 1) == 0)
             {
-                result.Add(new Segment("…", segment.Style));
+                result.Add(new Segment("…", segment.Style, segment.Link));
             }
             else
             {
                 var truncated = Truncate(segment, maxWidth - 1);
                 var prefix = truncated?.Text ?? string.Empty;
-                result.Add(new Segment(prefix + "…", segment.Style));
+                result.Add(new Segment(prefix + "…", segment.Style, segment.Link));
             }
         }
 
@@ -446,7 +453,7 @@ public class Segment
             return null;
         }
 
-        return new Segment(builder.ToString(), segment.Style);
+        return new Segment(builder.ToString(), segment.Style, segment.Link);
     }
 
     internal static IEnumerable<Segment> Merge(IEnumerable<Segment> segments)
@@ -503,7 +510,8 @@ public class Segment
         }
 
         var result = new List<Segment>(segments);
-        result.Add(new Segment("…", result.Last().Style));
+        var last = result[^1];
+        result.Add(new Segment("…", last.Style, last.Link));
         return result;
     }
 
@@ -576,6 +584,16 @@ public class Segment
         {
             var cluster = splitEnumerator.GetTextElement();
             var clusterWidth = Cell.GetCellLength(cluster);
+
+            // A single cluster (e.g. a wide emoji) can be wider than maxCellLength
+            // on its own and can't be reduced any further, so replace it with an ellipsis
+            // instead of letting it overflow.
+            if (clusterWidth > maxCellLength)
+            {
+                cluster = "…";
+                clusterWidth = 1;
+            }
+
             if (length + clusterWidth > maxCellLength)
             {
                 list.Add(sb.ToString());

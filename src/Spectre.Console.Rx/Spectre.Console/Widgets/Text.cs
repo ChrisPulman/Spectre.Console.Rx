@@ -8,7 +8,7 @@ namespace Spectre.Console.Rx;
 /// </remarks>
 /// <param name="text">The text.</param>
 /// <param name="style">The style of the text or <see cref="Style.Plain"/> if <see langword="null"/>.</param>
-[DebuggerDisplay("{_text,nq}")]
+[DebuggerDisplay("{_paragraph,nq}")]
 [SuppressMessage("Naming", "CA1724:Type names should not match namespaces")]
 public sealed class Text(string text, Style? style = null) : Renderable, IHasJustification, IOverflowable
 {

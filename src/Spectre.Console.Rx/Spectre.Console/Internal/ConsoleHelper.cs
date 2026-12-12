@@ -2,17 +2,18 @@ namespace Spectre.Console.Rx;
 
 internal static class ConsoleHelper
 {
-    public static int GetSafeWidth(int defaultValue = Constants.DefaultTerminalWidth)
+    public static int GetSafeWidth(int defaultValue = Constants.DefaultTerminalWidth) =>
+        GetSafeWidth(TerminalOperations.System.GetBufferWidth, defaultValue);
+
+    public static int GetSafeHeight(int defaultValue = Constants.DefaultTerminalHeight) =>
+        GetSafeHeight(TerminalOperations.System.GetWindowHeight, defaultValue);
+
+    internal static int GetSafeWidth(Func<int> readWidth, int defaultValue)
     {
         try
         {
-            var width = System.Console.BufferWidth;
-            if (width == 0)
-            {
-                width = defaultValue;
-            }
-
-            return width;
+            var width = readWidth();
+            return width <= 0 ? defaultValue : width;
         }
         catch (IOException)
         {
@@ -20,17 +21,12 @@ internal static class ConsoleHelper
         }
     }
 
-    public static int GetSafeHeight(int defaultValue = Constants.DefaultTerminalHeight)
+    internal static int GetSafeHeight(Func<int> readHeight, int defaultValue)
     {
         try
         {
-            var height = System.Console.WindowHeight;
-            if (height == 0)
-            {
-                height = defaultValue;
-            }
-
-            return height;
+            var height = readHeight();
+            return height <= 0 ? defaultValue : height;
         }
         catch (IOException)
         {

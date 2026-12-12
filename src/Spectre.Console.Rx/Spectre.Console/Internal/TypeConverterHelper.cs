@@ -5,7 +5,9 @@ internal static class TypeConverterHelper
     internal const DynamicallyAccessedMemberTypes ConverterAnnotation = DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | DynamicallyAccessedMemberTypes.PublicFields;
 
     internal static bool IsGetConverterSupported =>
-        !AppContext.TryGetSwitch("Spectre.Console.Rx.TypeConverterHelper.IsGetConverterSupported ", out var enabled) || enabled;
+        AppContext.TryGetSwitch("Spectre.Console.Rx.TypeConverterHelper.IsGetConverterSupported", out var enabled)
+            ? enabled
+            : !AppContext.TryGetSwitch("Spectre.Console.Rx.TypeConverterHelper.IsGetConverterSupported ", out enabled) || enabled;
 
     public static string ConvertToString<T>(T input)
     {
@@ -147,12 +149,13 @@ internal static class TypeConverterHelper
     /// </summary>
     private static TypeConverter? GetIntrinsicConverter([DynamicallyAccessedMembers(ConverterAnnotation)] Type type)
     {
+        var converterType = type;
         if (type.IsArray)
         {
             type = typeof(Array);
         }
 
-        if (typeof(ICollection).IsAssignableFrom(type))
+        else if (typeof(ICollection).IsAssignableFrom(type))
         {
             type = typeof(ICollection);
         }
@@ -164,7 +167,7 @@ internal static class TypeConverterHelper
 
         if (_intrinsicConverters.TryGetValue(type, out var factory))
         {
-            return factory(type);
+            return factory(type == typeof(Enum) ? converterType : type);
         }
 
         return null;

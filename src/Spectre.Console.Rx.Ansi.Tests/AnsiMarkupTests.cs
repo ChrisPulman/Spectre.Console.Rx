@@ -5,6 +5,17 @@ public sealed class AnsiMarkupTests
     public sealed class TheParseMethod
     {
         [Test]
+        public async Task AutoLink_WithNestedStyles_UsesTheFullUrlForEverySegment()
+        {
+            var segments = AnsiMarkup.Parse("[link]https://[bold]example[/].com[/]").ToArray();
+
+            await Assert.That(segments.Length).IsEqualTo(3);
+            await Assert.That(segments[0].Link?.Url).IsEqualTo("https://example.com");
+            await Assert.That(ReferenceEquals(segments[0].Link, segments[1].Link)).IsTrue();
+            await Assert.That(ReferenceEquals(segments[0].Link, segments[2].Link)).IsTrue();
+        }
+
+        [Test]
         [Arguments("[yellow]Hello[", "Encountered malformed markup tag at position 14.")]
         [Arguments("[yellow]Hello[/", "Encountered malformed markup tag at position 15.")]
         [Arguments("[yellow]Hello[/foo", "Encountered malformed markup tag at position 15.")]

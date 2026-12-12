@@ -1,22 +1,23 @@
 namespace Spectre.Console.Rx;
 
-internal sealed class LegacyConsoleBackend(IAnsiConsole console) : IAnsiConsoleBackend
+internal sealed class LegacyConsoleBackend(IAnsiConsole console, TerminalOperations? terminal = null) : IAnsiConsoleBackend
 {
     private readonly IAnsiConsole _console = console ?? throw new System.ArgumentNullException(nameof(console));
+    private readonly TerminalOperations _terminal = terminal ?? TerminalOperations.System;
     private Style _lastStyle = Style.Plain;
 
-    public IAnsiConsoleCursor Cursor { get; } = new LegacyConsoleCursor();
+    public IAnsiConsoleCursor Cursor { get; } = new LegacyConsoleCursor(terminal);
 
     public void Clear(bool home) => TryConsoleOperation(() =>
                                          {
-                                             var (x, y) = (System.Console.CursorLeft, System.Console.CursorTop);
+                                             var (x, y) = (_terminal.GetCursorLeft(), _terminal.GetCursorTop());
 
-                                             System.Console.Clear();
+                                             _terminal.Clear();
 
                                              if (!home)
                                              {
                                                  // Set the cursor position
-                                                 System.Console.SetCursorPosition(x, y);
+                                                 _terminal.SetCursorPosition(x, y);
                                              }
                                          });
 
@@ -47,18 +48,23 @@ internal sealed class LegacyConsoleBackend(IAnsiConsole console) : IAnsiConsoleB
     {
         _lastStyle = style;
 
-        TryConsoleOperation(System.Console.ResetColor);
+        if (_console.Profile.Capabilities.ColorSystem == ColorSystem.NoColors)
+        {
+            return;
+        }
+
+        TryConsoleOperation(_terminal.ResetColor);
 
         var background = Color.ToConsoleColor(style.Background);
-        if (_console.Profile.Capabilities.ColorSystem != ColorSystem.NoColors && (int)background != -1)
+        if ((int)background != -1)
         {
-            TryConsoleOperation(() => System.Console.BackgroundColor = background);
+            TryConsoleOperation(() => _terminal.SetBackgroundColor(background));
         }
 
         var foreground = Color.ToConsoleColor(style.Foreground);
-        if (_console.Profile.Capabilities.ColorSystem != ColorSystem.NoColors && (int)foreground != -1)
+        if ((int)foreground != -1)
         {
-            TryConsoleOperation(() => System.Console.ForegroundColor = foreground);
+            TryConsoleOperation(() => _terminal.SetForegroundColor(foreground));
         }
     }
 

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <IsTestingPlatformApplication>true</IsTestingPlatformApplication>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+    <PackageReference Include="System.Text.Json" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <ProjectReference Include="../Spectre.Console.Rx.SourceGenerator/Spectre.Console.Rx.SourceGenerator.csproj" />
+    <None Include="../Spectre.Console.Rx.Ansi/Data/colors.json" Link="Data/colors.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Spectre.Console.Rx/Spectre.Console/Data/*.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

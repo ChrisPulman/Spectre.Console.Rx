@@ -14,6 +14,9 @@ namespace Spectre.Console.Rx;
 public sealed class MultiSelectionPrompt<T>(IEqualityComparer<T>? comparer = null) : IPrompt<List<T>>, IListPromptStrategy<T>
     where T : notnull
 {
+    private T? _defaultValue;
+    private bool _hasDefaultValue;
+
     /// <summary>
     /// Gets or sets the title.
     /// </summary>
@@ -70,7 +73,15 @@ public sealed class MultiSelectionPrompt<T>(IEqualityComparer<T>? comparer = nul
     /// Gets or sets the choice to show as selected when the prompt is first displayed.
     /// By default the first choice is selected.
     /// </summary>
-    public T? DefaultValue { get; set; }
+    public T? DefaultValue
+    {
+        get => _defaultValue;
+        set
+        {
+            _defaultValue = value;
+            _hasDefaultValue = true;
+        }
+    }
 
     /// <summary>
     /// Gets or sets a Func that will be triggered if Cancel is triggered by the 'ESC' key.
@@ -292,7 +303,7 @@ public sealed class MultiSelectionPrompt<T>(IEqualityComparer<T>? comparer = nul
     /// <inheritdoc/>
     int IListPromptStrategy<T>.CalculateInitialIndex(IReadOnlyList<ListPromptItem<T>> nodes)
     {
-        if (DefaultValue is not null)
+        if (_hasDefaultValue && DefaultValue is not null)
         {
             return Tree.IndexOf(DefaultValue) ?? 0;
         }

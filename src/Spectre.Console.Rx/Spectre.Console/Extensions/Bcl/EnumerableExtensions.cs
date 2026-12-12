@@ -47,11 +47,6 @@ internal static class EnumerableExtensions
             return list.Count;
         }
 
-        if (source is T[] array)
-        {
-            return array.Length;
-        }
-
         return source.Count();
     }
 
