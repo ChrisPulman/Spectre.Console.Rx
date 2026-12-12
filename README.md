@@ -1224,9 +1224,19 @@ Configure these secrets in the GitHub `release` environment:
 The signing script passes `CERTUM_OTP_URI` unchanged to SafeSign. When the
 URI omits `algorithm` (or is a bare shared secret), SafeSign uses Certum's
 SHA256 TOTP default with 6 digits and a 30-second period. For an enrollment
-using a different algorithm, specify it explicitly in the URI. If Certum
-returns HTTP 401, check the account and TOTP enrollment in the `release`
-environment and the runner's clock; do not change the algorithm by guesswork.
+using a different algorithm, specify it explicitly in the URI.
+
+If Certum returns HTTP 401 at login, confirm that `CERTUM_USER_ID` and
+`CERTUM_OTP_URI` in this repository's `release` environment belong to the
+same active SimplySign enrollment. Use the algorithm, digit count, and
+period from that enrollment. Also check the runner's clock. The signing
+certificate fingerprint is checked separately after authentication.
+
+To verify signing before publishing, run BuildDeploy on `main` with
+`signing_only` enabled. The workflow signs the Spectre assemblies with
+Authenticode and author-signs the NuGet packages, then checks both signature
+layers and uploads the `signed-nuget` artifact. The NuGet publish and
+GitHub release jobs are skipped.
 
 Only the verified artifact goes to NuGet.org and the GitHub release. Release
 packages carry embedded debug symbols in their assemblies. Local

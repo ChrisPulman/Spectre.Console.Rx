@@ -15,6 +15,10 @@ on:
         required: true
         default: none
         options: [none, alpha, beta, rc]
+      signing_only:
+        description: Verify Certum signing and upload artifacts without publishing a release
+        type: boolean
+        default: false
 
 concurrency:
   group: nuget-release
@@ -136,6 +140,7 @@ jobs:
 
   publish-nuget:
     needs: sign
+    if: ${{ !inputs.signing_only }}
     runs-on: ubuntu-latest
     environment: release
     steps:
@@ -167,6 +172,7 @@ jobs:
 
   create-release:
     needs: [build, publish-nuget]
+    if: ${{ !inputs.signing_only }}
     permissions:
       contents: write
     uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@328a9bc8c0403e44969e5283389622094ceddd16
