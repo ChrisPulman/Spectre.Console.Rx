@@ -1221,6 +1221,13 @@ Configure these secrets in the GitHub `release` environment:
 | `CERTUM_CERT_FINGERPRINT` | SHA-256 fingerprint of the signing certificate registered with NuGet.org |
 | `NUGET_API_KEY` | NuGet.org publishing for the release package IDs |
 
+The signing script passes `CERTUM_OTP_URI` unchanged to SafeSign. When the
+URI omits `algorithm` (or is a bare shared secret), SafeSign uses Certum's
+SHA256 TOTP default with 6 digits and a 30-second period. For an enrollment
+using a different algorithm, specify it explicitly in the URI. If Certum
+returns HTTP 401, check the account and TOTP enrollment in the `release`
+environment and the runner's clock; do not change the algorithm by guesswork.
+
 Only the verified artifact goes to NuGet.org and the GitHub release. Release
 packages carry embedded debug symbols in their assemblies. Local
 `dotnet pack` remains available for creating unsigned packages for development.

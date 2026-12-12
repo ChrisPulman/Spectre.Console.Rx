@@ -11,6 +11,7 @@
   <ItemGroup>
     <PackageReference Include="TUnit" />
     <None Update="*.verified.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\build\Sign-NuGetPackages.ps1" Link="Sign-NuGetPackages.ps1" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
