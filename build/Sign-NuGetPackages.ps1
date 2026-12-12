@@ -108,14 +108,6 @@ if ($env:GITHUB_ACTIONS -eq 'true') {
     Write-Output "::add-mask::$expectedFingerprint"
 }
 
-# Match the TOTP algorithm used by the reference release workflow when omitted.
-if ($env:CERTUM_OTP_URI -like 'otpauth://*' -and $env:CERTUM_OTP_URI -notmatch '[?&]algorithm=') {
-    $env:CERTUM_OTP_URI += '&algorithm=SHA1'
-    if ($env:GITHUB_ACTIONS -eq 'true') {
-        Write-Output "::add-mask::$env:CERTUM_OTP_URI"
-    }
-}
-
 $packages = @(Get-ChildItem -LiteralPath $PackageDirectory -Filter '*.nupkg' -File | Sort-Object Name)
 if ($packages.Count -eq 0) {
     throw "No NuGet packages found in $PackageDirectory."
