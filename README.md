@@ -1190,6 +1190,29 @@ Build with minimal output:
 dotnet build src/Spectre.Console.Rx.slnx --no-restore -v:minimal
 ```
 
+### Release signing
+
+The [BuildDeploy workflow](.github/workflows/BuildDeploy.yml) builds and tests
+pushes to `main`, then uses Nerdbank.GitVersioning to version the packages. A
+separate Windows job signs the packaged Spectre DLLs with Authenticode and
+author-signs the NuGet archives with Certum and an RFC 3161 timestamp.
+The signing job verifies both signatures against the configured SHA-256
+certificate fingerprint and checks that the bundled Microsoft
+`System.Text.Json.dll` retains its original bytes.
+
+Configure these secrets in the GitHub `release` environment:
+
+| Secret | Used for |
+| --- | --- |
+| `CERTUM_USER_ID` | Certum SimplySign account |
+| `CERTUM_OTP_URI` | TOTP enrollment URI or shared secret for the signing account |
+| `CERTUM_CERT_FINGERPRINT` | SHA-256 fingerprint of the signing certificate registered with NuGet.org |
+| `NUGET_API_KEY` | NuGet.org publishing for the release package IDs |
+
+Only the verified artifact goes to NuGet.org and the GitHub release. Release
+packages carry embedded debug symbols in their assemblies. Local
+`dotnet pack` remains available for creating unsigned packages for development.
+
 ## Best Practices
 
 - Compose console flows with observables and `Subscribe`.
