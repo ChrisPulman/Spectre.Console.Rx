@@ -13,21 +13,40 @@ for observable operations and scheduling.
 
 ![Alt](https://repobeats.axiom.co/api/embed/616d5f8ba9f6f0d24125b559aefbcbb763c3dc58.svg "Repobeats analytics image")
 
+- [Packages and installation](#packages)
+- [Quick start](#quick-start)
+- [User guide](#user-guide)
+- [Full API reference](#full-api-reference)
+- [Examples](#examples)
+- [Troubleshooting](#troubleshooting)
+
 ## Packages
 
-| Project | Target frameworks | Purpose |
+Choose one family for the entire application, including test projects. Both families
+expose the same terminal types in the `Spectre.Console.Rx` namespaces. If you use
+both families in one project graph, the compiler can find duplicate types.
+
+| Feature | Primitives package | System.Reactive package |
 | --- | --- | --- |
-| `Spectre.Console.Rx` | `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0`, `net11.0` | Core reactive console API and Spectre.Console-compatible renderables, prompts, live display, status, progress, markup, tables, layouts, widgets, colors, and scheduler. |
-| `Spectre.Console.Rx.Ansi` | `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0`, `net11.0` | ANSI writer, ANSI capabilities, color systems, markup parsing, styles, links, escape helpers, and generated color data. |
-| `Spectre.Console.Rx.Json` | `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0`, `net11.0` | Render JSON as styled Spectre.Console renderables and parse JSON into a small syntax tree. |
-| `Spectre.Console.Rx.Image` | `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0`, `net11.0` | Render image files, streams, and byte buffers in the console using Magick.NET. |
-| `Spectre.Console.Rx.ReactiveUI` | `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0`, `net11.0` | Configure ReactiveUI for console apps and build routable live console views. |
-| `Spectre.Console.Rx.Testing` | `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0`, `net11.0` | Test console, fake input, console capabilities, output capture, and assertion helpers. |
-| `Spectre.Console.Rx.SourceGenerator` | `netstandard2.0` | Build-time source generator used by the solution for generated console data such as colors, spinners, and emoji. |
+| Console, prompts, layouts, widgets, and live operations | `Spectre.Console.Rx` | `Spectre.Console.Rx.Reactive` |
+| Styled JSON rendering | `Spectre.Console.Rx.Json` | `Spectre.Console.Rx.Json.Reactive` |
+| Images backed by Magick.NET | `Spectre.Console.Rx.Image` | `Spectre.Console.Rx.Image.Reactive` |
+| ReactiveUI setup, routing, and views | `Spectre.Console.Rx.ReactiveUI` | `Spectre.Console.Rx.ReactiveUI.Reactive` |
+| Captured output and scripted input for tests | `Spectre.Console.Rx.Testing` | `Spectre.Console.Rx.Testing.Reactive` |
+| Standalone ANSI writer, terminal capabilities, colors, styles, and markup | `Spectre.Console.Rx.Ansi` | Same package |
+| Compiler components for named colors, spinners, and emoji | `Spectre.Console.Rx.SourceGenerator` | Same package |
+
+The runtime packages in this checkout target .NET 10, .NET 11, and .NET Framework
+4.7, 4.7.1, 4.7.2, 4.8, and 4.8.1. The source generator targets `netstandard2.0`
+and runs in the compiler. The core packages bring in the shared ANSI package, and
+the optional packages bring in the core package from their own family.
 
 ## Installation
 
-Use the core package for reactive live console applications.
+Install a package from your application's project directory. The package commands
+assume the version you need is available in your package sources. This guide
+describes the API produced by this checkout. Published releases may expose
+different APIs or target frameworks. See the [NuGet package listing](https://www.nuget.org/packages?q=Spectre.Console.Rx).
 
 ```bash
 dotnet add package Spectre.Console.Rx
@@ -60,7 +79,98 @@ The default packages expose Primitives' `ISequencer` and `RxVoid`. The
 frameworks as its default package. Both families use the same ANSI package and
 build-time source generator.
 
-## Core Concepts
+Install the matching testing package in the test project. Keep the release
+version consistent across the `Spectre.Console.Rx` dependencies in your app.
+In projects using Central Package Management, put versions in
+`Directory.Packages.props` and add the corresponding `PackageReference` items
+to the consuming projects.
+
+### Install from a local build
+
+If a package or API from this checkout is unavailable in your feed, pack the
+solution from the repository root.
+
+```bash
+dotnet pack src/Spectre.Console.Rx.slnx -c Release -o ../spectre-local-packages -p:PackageVersion=2.1.0-local.1
+```
+
+Register the folder as a NuGet source, using its absolute path. From the
+consumer's project directory, install the matching local version.
+
+```bash
+dotnet nuget add source "<absolute-path-to-spectre-local-packages>" --name spectre-local
+dotnet add package Spectre.Console.Rx --version 2.1.0-local.1
+dotnet add package Spectre.Console.Rx.Image --version 2.1.0-local.1
+```
+
+Keep your usual sources enabled for third-party dependencies. Choose a fresh
+prerelease version when rebuilding changed packages so NuGet resolves the new
+build. For team-wide source configuration, see [Local NuGet feeds](https://learn.microsoft.com/en-us/nuget/hosting-packages/local-feeds).
+
+## Quick start
+
+Run `dotnet new console`, install the core package from one family, and paste the
+following in `Program.cs`. Run it with `dotnet run`.
+
+<!-- example: quick-start -->
+```csharp
+using Spectre.Console.Rx;
+
+var projectName = args.Length == 0 ? "Nightly build [linux]" : args[0];
+AnsiConsole.MarkupLineInterpolated($"[bold]Project:[/] {projectName}");
+
+var table = new Table()
+    .Border(TableBorder.Rounded)
+    .AddColumn("Step")
+    .AddColumn("Result")
+    .AddRow("Restore", "[green]Done[/]")
+    .AddRow("Build", "[yellow]Queued[/]");
+
+AnsiConsole.Write(table);
+```
+
+`MarkupLineInterpolated` escapes dynamic string values in interpolation holes.
+Use `new Text(value)` for literal text in a renderable, or `Markup.Escape(value)`
+when you assemble markup manually.
+
+## User guide
+
+### Choose a console and capture output
+
+`AnsiConsole` provides the shared console. In libraries or tests, accept an
+`IAnsiConsole` as a parameter so the caller can choose the output and input.
+Create a custom console when you need plain output, scripted input, or different
+terminal settings.
+
+<!-- example: capture-output -->
+```csharp
+using Spectre.Console.Rx;
+
+using var output = new StringWriter();
+var console = AnsiConsole.Create(new AnsiConsoleSettings
+{
+    Out = new AnsiConsoleOutput(output),
+    Ansi = AnsiSupport.No,
+    Interactive = InteractionSupport.No
+});
+
+console.MarkupLine("[green]Build complete[/]");
+Console.Write(output.ToString());
+```
+
+Use `console.CreateRecorder()` to write to a console and record the output at
+the same time. The recorder offers `ExportText()`, `ExportHtml()`, and
+`Export(IAnsiConsoleEncoder)`. Dispose the recorder when finished.
+
+### Choose a live update model
+
+| Entry point | When to use it | How it ends |
+| --- | --- | --- |
+| `AnsiConsole.Status()`, `AnsiConsole.Live(renderable)`, `AnsiConsole.Progress()` | One operation with a callback | Return from `Start` or `StartAsync` |
+| `AnsiConsoleRx.Status(message)` | Observable status or spinner updates | Call `ctx.Complete()` or `ctx.IsFinished()` |
+| `AnsiConsoleRx.Live(renderable)` | An observable table, layout, canvas, or custom widget | Call `ctx.Complete()` or `ctx.IsFinished()` |
+| `AnsiConsoleRx.Progress()` | Observable progress for one or more tasks | All started tasks finish, or call `ctx.Complete()` |
+| `task.Spinner(...)` | A spinner while awaiting a task | The task completes, fails, or is canceled |
 
 `Spectre.Console.Rx` is reactive-first:
 
@@ -68,9 +178,9 @@ build-time source generator.
 - `AnsiConsoleRx.Status(...)`, `AnsiConsoleRx.Live(...)`, and `AnsiConsoleRx.Progress(...)` create observable console contexts.
 - The context is emitted once the Spectre console operation is active.
 - You compose work with Primitives operators such as `SelectMany`, `Concat`, and `ObserveOn`.
-- You end live operations by calling `ctx.IsFinished()` or `ctx.Complete()`.
-- Console mutations should run on `AnsiConsoleRx.Scheduler`.
-- Only one live console context should be active at a time. Compose sequential operations with `Concat`.
+- Use `ObserveOn(AnsiConsoleRx.Scheduler)` before callbacks that mutate console state. Keep slow I/O and CPU-intensive work off the console thread.
+- The wrappers serialize terminal ownership. Use `Concat` or sequential awaits when order matters.
+- Disposing the subscription cancels its active or queued operation. Pass a host cancellation token to `RunAsync` when awaiting the workflow.
 
 The solution also keeps a Spectre.Console-compatible API surface in the
 `Spectre.Console.Rx` namespace, so familiar renderables such as `Table`,
@@ -79,15 +189,16 @@ can be used directly.
 
 ## Observable-First Status
 
+The Primitives example updates the status on the console scheduler. The last
+line is printed after the status operation releases the terminal.
+
+<!-- example: status -->
 ```csharp
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 using Spectre.Console.Rx;
 
-using var completed = new ManualResetEventSlim(false);
-Exception? error = null;
-
-using var subscription = AnsiConsoleRx
+await AnsiConsoleRx
     .Status(
         "[yellow]Initializing[/]",
         status => status.AutoRefresh(true).Spinner(Spinner.Known.Default))
@@ -96,27 +207,31 @@ using var subscription = AnsiConsoleRx
         Signal
             .Timer(TimeSpan.FromSeconds(1), AnsiConsoleRx.Scheduler)
             .Do(_ => ctx.Status("[green]Ready[/]"))
-            .Select(_ => RxVoid.Default)
-            .Finally(ctx.IsFinished))
-    .Subscribe(
-        _ => { },
-        ex =>
-        {
-            error = ex;
-            completed.Set();
-        },
-        completed.Set);
+            .Finally(() => ctx.Complete()))
+    .RunAsync(_ => { });
 
-completed.Wait();
+AnsiConsole.MarkupLine("[green]Ready[/]");
+```
 
-if (error is not null)
-{
-    throw error;
-}
+For `Spectre.Console.Rx.Reactive`, use Rx.NET's `Observable` operators and
+`System.Reactive.Unit.Default` when a completion-only sequence needs a value.
+
+<!-- example: status-reactive -->
+```csharp
+using System.Reactive.Linq;
+using Spectre.Console.Rx;
+
+await AnsiConsoleRx.Status("Checking")
+    .ObserveOn(AnsiConsoleRx.Scheduler)
+    .SelectMany(ctx => Observable
+        .Timer(TimeSpan.FromMilliseconds(300), AnsiConsoleRx.Scheduler)
+        .Finally(() => ctx.Complete()))
+    .RunAsync(_ => { });
 ```
 
 ## Observable-First Live Display
 
+<!-- example: live-table -->
 ```csharp
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
@@ -127,40 +242,58 @@ var table = new Table()
     .AddColumn("[yellow]Time[/]")
     .AddColumn("[yellow]Value[/]");
 
-using var completed = new ManualResetEventSlim(false);
+using var stop = new CancellationTokenSource();
+ConsoleCancelEventHandler cancel = (_, e) =>
+{
+    e.Cancel = true;
+    stop.Cancel();
+};
 
-using var subscription = AnsiConsoleRx
-    .Live(table, live => live.AutoClear(false))
-    .ObserveOn(AnsiConsoleRx.Scheduler)
-    .SelectMany(ctx =>
-        Signal
-            .Interval(TimeSpan.FromMilliseconds(250), AnsiConsoleRx.Scheduler)
-            .Take(20)
+Console.CancelKeyPress += cancel;
+try
+{
+    await AnsiConsoleRx
+        .Live(table, live => live.AutoClear(false))
+        .ObserveOn(AnsiConsoleRx.Scheduler)
+        .SelectMany(ctx => Signal
+            .Interval(TimeSpan.FromMilliseconds(200), AnsiConsoleRx.Scheduler)
+            .Take(5)
             .Do(i =>
             {
                 table.AddRow(DateTime.Now.ToLongTimeString(), i.ToString());
                 ctx.Refresh();
             })
-            .Select(_ => RxVoid.Default)
-            .Finally(ctx.IsFinished))
-    .Subscribe(
-        _ => { },
-        ex => throw ex,
-        completed.Set);
-
-completed.Wait();
+            .Finally(() => ctx.Complete()))
+        .RunAsync(_ => { }, stop.Token);
+}
+catch (OperationCanceledException) when (stop.IsCancellationRequested)
+{
+    AnsiConsole.WriteLine("Stopped.");
+}
+finally
+{
+    Console.CancelKeyPress -= cancel;
+}
 ```
+
+For a temporary full-screen view, check `AnsiConsole.Profile.Capabilities.Ansi`
+and `AlternateBuffer` before calling `AnsiConsole.AlternateScreen` or
+`AlternateScreenAsync`. Those methods restore the primary screen even if the
+callback fails. Use an ordinary live display when the alternate buffer is
+unavailable.
 
 ## Observable-First Progress
 
+Progress ends automatically once the started tasks finish. Use
+`ProgressContext.Complete()` for early completion or when no tasks start.
+
+<!-- example: progress -->
 ```csharp
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 using Spectre.Console.Rx;
 
-using var completed = new ManualResetEventSlim(false);
-
-using var subscription = AnsiConsoleRx
+await AnsiConsoleRx
     .Progress(progress =>
         progress.Columns(
             new TaskDescriptionColumn(),
@@ -169,35 +302,41 @@ using var subscription = AnsiConsoleRx
             new RemainingTimeColumn(),
             new SpinnerColumn()))
     .ObserveOn(AnsiConsoleRx.Scheduler)
-    .SelectMany(ctx =>
+    .RunAsync(async (ctx, ct) =>
     {
-        var build = ctx.AddTask("Build");
-        var test = ctx.AddTask("Test");
+        var build = ctx.AddTask("Build", maxValue: 5);
+        var test = ctx.AddTask("Test", maxValue: 3);
 
-        return Signal
-            .Interval(TimeSpan.FromMilliseconds(100), AnsiConsoleRx.Scheduler)
-            .Do(_ =>
+        try
+        {
+            for (var i = 0; i < 5; i++)
             {
-                build.Increment(5);
-                test.Increment(3);
-            })
-            .TakeWhile(_ => !ctx.IsFinished)
-            .IgnoreElements()
-            .Finally(ctx.Complete);
-    })
-    .Subscribe(
-        _ => { },
-        ex => throw ex,
-        completed.Set);
-
-completed.Wait();
+                await AnsiConsoleRx.Scheduler.Sleep(TimeSpan.FromMilliseconds(100), ct);
+                build.Increment(1);
+                if (!test.IsFinished)
+                {
+                    test.Increment(1);
+                }
+            }
+        }
+        finally
+        {
+            ctx.Complete();
+        }
+    });
 ```
+
+Set a task's `IsIndeterminate` when its work size is unknown. Use `StopTask()`
+to finish a task explicitly. `DownloadedColumn` and `TransferSpeedColumn` can
+show byte-based work.
 
 ## Sequential Console Operations
 
 Only one live console operation can own the terminal at a time. Use `Concat` to
-run operations in order.
+run operations in order. Project each step to a shared item type when their
+console contexts differ.
 
+<!-- example: sequence -->
 ```csharp
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
@@ -212,7 +351,7 @@ IObservable<RxVoid> StatusStep() =>
                 .Timer(TimeSpan.FromSeconds(1), AnsiConsoleRx.Scheduler)
                 .Do(_ => ctx.Status("Prepared"))
                 .Select(_ => RxVoid.Default)
-                .Finally(ctx.IsFinished));
+                .Finally(() => ctx.Complete()));
 
 IObservable<RxVoid> LiveStep(Table table) =>
     AnsiConsoleRx
@@ -227,15 +366,32 @@ IObservable<RxVoid> LiveStep(Table table) =>
         })
         .Select(_ => RxVoid.Default);
 
-var table = new Table();
-using var completed = new ManualResetEventSlim(false);
-
-using var subscription = Signal
-    .Concat(StatusStep(), LiveStep(table))
-    .Subscribe(_ => { }, ex => throw ex, completed.Set);
-
-completed.Wait();
+await Signal
+    .Concat(StatusStep(), LiveStep(new Table()))
+    .RunAsync(_ => { });
 ```
+
+## Full API Reference
+
+These declaration indexes list public types, constructors, overloads,
+properties, events, and protected members from the packaged assemblies.
+Inherited members appear on the declaring type. The runtime references use
+the .NET 11 package assets. Use the XML documentation shipped with the runtime
+package or your editor's IntelliSense for your target framework.
+
+| Package | Member reference |
+| --- | --- |
+| `Spectre.Console.Rx` | [Console, reactive operations, scheduler, rendering, widgets, and prompts](docs/api/core.md) |
+| `Spectre.Console.Rx.Ansi` | [ANSI writer, capabilities, styles, colors, and markup](docs/api/ansi.md) |
+| `Spectre.Console.Rx.Json` | [JSON rendering, configuration, parser interface, and syntax nodes](docs/api/json.md) |
+| `Spectre.Console.Rx.Image` | [Image rendering, scaling, resampling, and mutation](docs/api/image.md) |
+| `Spectre.Console.Rx.ReactiveUI` | [Builder, routed app view model, and console view](docs/api/reactiveui.md) |
+| `Spectre.Console.Rx.Testing` | [Test console, test input, capabilities, and helpers](docs/api/testing.md) |
+| `Spectre.Console.Rx.SourceGenerator` | [Compiler components](docs/api/source-generator.md) |
+| All five `.Reactive` packages | [System.Reactive signature differences and shared API links](docs/api/reactive-variants.md) |
+
+From a NuGet package page, open the [repository API index](https://github.com/ChrisPulman/Spectre.Console.Rx/tree/main/docs/api)
+to browse the reference files.
 
 ## API Reference: Spectre.Console.Rx
 
@@ -287,11 +443,15 @@ console thread.
 | `IsRunning` | Indicates scheduler activity. |
 | `ThreadId` | Managed thread id of the scheduler thread. |
 | `SynchronizationContext` | Scheduler synchronization context. |
+| `CheckAccess()` | Checks whether the caller is on the console thread. |
+| `Now`, `Timestamp`, `StartStopwatch()` | Scheduler clock, monotonic timestamp, and elapsed time measurement. |
 | `Start()` | Runs the synchronization context message loop. |
 | `Stop()` | Requests the scheduler loop to stop. |
 | `Sleep(TimeSpan, CancellationToken)` | Delays using `Task.Delay`. |
 | `Schedule<TState>(TState, Func<ISequencer,TState,IDisposable>)` | Schedules immediate work. If already on the scheduler thread, the work runs inline. |
 | `Schedule<TState>(TState, TimeSpan, Func<ISequencer,TState,IDisposable>)` | Schedules delayed work. |
+| `Schedule<TState>(TState, DateTimeOffset, Func<ISequencer,TState,IDisposable>)` | Schedules work for an absolute time. The Reactive variant uses `IScheduler` in the delegate. |
+| `Schedule(IWorkItem)`, `Schedule(IWorkItem, long)` | Schedules a work item immediately or for a monotonic timestamp. |
 | `Dispose()` | Stops and disposes scheduler resources. |
 
 ### Context Scheduling Extensions
@@ -299,6 +459,11 @@ console thread.
 `ContextExtensions` provides helpers for existing live contexts. They are useful
 when an imperative Spectre.Console API needs to be driven from a reactive
 context.
+
+The single-action overload executes inline. The async overload uses the
+thread pool, and repeated callbacks can resume off the console thread. Use
+`ObserveOn(AnsiConsoleRx.Scheduler)` or schedule explicitly when the callback
+requires thread affinity.
 
 | Member | Contexts | Description |
 | --- | --- | --- |
@@ -325,7 +490,12 @@ Use `RunAsync` when the host must await a reactive console pipeline.
 | `RunAsync<TContext>(this IObservable<TContext> source, Func<TContext, Task> onNext, CancellationToken ct = default)` | Await completion while running an asynchronous context callback. |
 | `RunAsync<TContext>(this IObservable<TContext> source, Func<TContext, CancellationToken, Task> onNext, CancellationToken ct = default)` | Await completion while passing cancellation into the callback. |
 
+<!-- example: awaitable -->
 ```csharp
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
+using Spectre.Console.Rx;
+
 await AnsiConsoleRx
     .Status("Working")
     .ObserveOn(AnsiConsoleRx.Scheduler)
@@ -355,9 +525,9 @@ and context types.
 
 | Feature | Common API |
 | --- | --- |
-| Markup | `Markup`, `MarkupParser`, `MarkupTokenizer`, `MarkupToken`, `MarkupTokenKind`, `Markup.Escape`, `EscapeMarkup`, `RemoveMarkup` |
-| Text | `Text`, `Paragraph`, `TextPath`, `Emoji`, `EmojiMarkup`, `FigletText` |
-| Style | `Style`, `Decoration`, `Color`, `ColorSystem`, `ColorPalette`, generated named colors, `Style.Parse`, `Style.TryParse`, `Style.Combine`, `Style.ToMarkup` |
+| Markup | `Markup`, `Markup.Escape`, `EscapeMarkup`, `RemoveMarkup`, `AnsiMarkup`, `AnsiMarkupTagParser` |
+| Text | `Text`, `Paragraph`, `TextPath`, `Emoji`, `FigletText`, `FigletFont` |
+| Style | `Style`, `Decoration`, `Color`, `ColorSystem`, generated named colors, `Style.Parse`, `Style.TryParse`, `Style.Combine`, `Style.ToMarkup` |
 | Links | `Link`, OSC 8 link support through ANSI writer and styled segments |
 
 ### Layout and Containers
@@ -371,29 +541,63 @@ and context types.
 | Calendars and charts | `Calendar`, `CalendarEvent`, `BarChart`, `BarChartItem`, `BreakdownChart`, `BreakdownChartItem` |
 | Canvas | `Canvas`, pixel drawing, color-aware rendering |
 
+Use a fixed width for short identifiers and `ProportionalWidth` to split
+space among the remaining columns. A weight of two gets twice the available
+share of a weight of one. Weights must be positive and finite.
+
+<!-- example: layout -->
+```csharp
+using Spectre.Console.Rx;
+
+var table = new Table()
+    .Expand()
+    .AddColumn(new TableColumn("ID").Width(6))
+    .AddColumn(new TableColumn("Job").Width(new ProportionalWidth(2)))
+    .AddColumn(new TableColumn("State").Width(new ProportionalWidth(1)))
+    .AddRow("42", "Compile packages", "[green]Ready[/]");
+
+AnsiConsole.Write(new Panel(table).Header("Build queue").Expand());
+```
+
+To write a custom widget, derive from `Renderable` or implement `IRenderable`
+in `Spectre.Console.Rx.Rendering`. `Measure` reports widths in console cells.
+`Render` returns styled `Segment` values for the width and capabilities in
+`RenderOptions`.
+
 ### Prompts
 
 | Feature | Common API |
 | --- | --- |
 | Text input | `TextPrompt<T>`, converters, validators, secret input, default values |
 | Selection | `SelectionPrompt<T>`, `MultiSelectionPrompt<T>`, page size, more choices text, search, converters |
-| Confirmation | `ConfirmPrompt` |
+| Confirmation | `ConfirmationPrompt`, `AnsiConsole.Confirm`, `AnsiConsole.ConfirmAsync` |
 | Prompt contracts | `IPrompt<T>`, prompt styles, validation results, prompt choices |
 
-Prompts are synchronous Spectre.Console-compatible APIs. For reactive
-applications, run prompt calls from the scheduler and route the result into an
-observable.
+Use `Prompt` or cancellable `PromptAsync`. Finish any active live display before
+requesting input so the prompt can acquire the terminal.
 
+<!-- example: prompts -->
 ```csharp
-var name = await Observable
-    .Start(
-        () => AnsiConsole.Prompt(
-            new TextPrompt<string>("Name:")
-                .Validate(value => string.IsNullOrWhiteSpace(value)
-                    ? ValidationResult.Error("Name is required")
-                    : ValidationResult.Success())),
-        AnsiConsoleRx.Scheduler);
+using Spectre.Console.Rx;
+
+var environment = AnsiConsole.Prompt(new SelectionPrompt<string>()
+    .Title("Choose an [green]environment[/]")
+    .EnableSearch()
+    .AddChoices("Development", "Staging", "Production"));
+
+var attempts = await AnsiConsole.PromptAsync(new TextPrompt<int>("Retry attempts?")
+    .DefaultValue(3)
+    .Validate(value => value >= 0 && value <= 10, "Enter a number from 0 to 10."));
+
+AnsiConsole.MarkupLineInterpolated($"Selected {environment} with {attempts} retries.");
 ```
+
+Use `Secret()` for masked input and `WithConverter` to format choices. To
+integrate a synchronous prompt into a reactive sequence, use
+`Signal.Start(() => AnsiConsole.Prompt(prompt), AnsiConsoleRx.Scheduler)`
+with Primitives or `Observable.Start` with System.Reactive. Supply custom input
+with `AnsiConsoleSettings.In`. Set `Interactive = InteractionSupport.Yes` when
+your custom input can answer prompts with redirected standard input.
 
 ### Status, Progress, and Live
 
@@ -412,6 +616,7 @@ scheduler and provides base types for routable console applications.
 
 ### `WithSpectreConsoleRx`
 
+<!-- example: reactiveui-init -->
 ```csharp
 using ReactiveUI.Builder;
 using Spectre.Console.Rx.ReactiveUI;
@@ -460,70 +665,70 @@ Base view for ReactiveUI console screens backed by a live display.
 
 ### ReactiveUI Example
 
+This Primitives app navigates to a menu, renders it, and exits on Enter or
+Escape. In a larger app, match each route to its view from the `RunAsync`
+callback. When a view requests navigation, finish its live context so the
+next view can acquire the terminal.
+
+<!-- example: reactiveui -->
 ```csharp
-using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Signals;
 using ReactiveUI;
 using ReactiveUI.Builder;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using Spectre.Console.Rx;
 using Spectre.Console.Rx.ReactiveUI;
 
-RxAppBuilder
-    .CreateReactiveUIBuilder()
-    .WithSpectreConsoleRx()
-    .Build();
+_ = RxAppBuilder.CreateReactiveUIBuilder().WithSpectreConsoleRx().Build();
 
-public sealed class AppViewModel : ReactiveConsoleAppViewModel
+if (!AnsiConsole.Profile.Capabilities.Interactive)
 {
-    public void NavigateToLogin() =>
-        Router.Navigate.Execute(new LoginViewModel(this)).Subscribe();
+    return;
 }
 
-public sealed class LoginViewModel(AppViewModel app) : ReactiveObject, IRoutableViewModel
+var app = new ReactiveConsoleAppViewModel();
+await app.Router.Navigate.Execute(new MenuViewModel(app)).FirstAsync();
+
+await app.RunAsync((route, ct) => route switch
 {
-    public string? UrlPathSegment => "login";
-    public IScreen HostScreen => app;
-    public ReactiveCommand<RxVoid, RxVoid> Login { get; } =
-        ReactiveCommand.Create(() =>
+    MenuViewModel menu => ReactiveConsoleAppViewModel.RenderViewAsync<MenuView, MenuViewModel>(menu, ct),
+    _ => Task.CompletedTask
+});
+
+sealed class MenuViewModel(ReactiveConsoleAppViewModel app) : ReactiveObject, IRoutableViewModel
+{
+    public string UrlPathSegment => "menu";
+    public IScreen HostScreen => App;
+    public ReactiveConsoleAppViewModel App { get; } = app;
+}
+
+sealed class MenuView : ReactiveConsoleView<MenuViewModel>
+{
+    public override Task RenderAsync(CancellationToken ct = default) =>
+        RenderAsync(new Panel("Press Enter or Escape to exit."), async ctx =>
         {
-            app.Router.Navigate.Execute(new MainViewModel(app)).Subscribe();
-        });
-}
-
-public sealed class MainViewModel(AppViewModel app) : ReactiveObject, IRoutableViewModel
-{
-    public string? UrlPathSegment => "main";
-    public IScreen HostScreen => app;
-}
-
-public sealed class LoginView : ReactiveConsoleView<LoginViewModel>
-{
-    public override Task RenderAsync(CancellationToken ct = default)
-    {
-        var table = new Table().AddColumn("Login").AddRow("Press Enter");
-
-        return RenderAsync(
-            table,
-            async ctx =>
+            try
             {
-                using var keys = ReadKeys(ct)
-                    .Where(key => key.Key == ConsoleKey.Enter)
-                    .Take(1)
-                    .Subscribe(_ =>
-                    {
-                        ViewModel?.Login.Execute().Subscribe();
-                        ctx.IsFinished();
-                    });
+                await ReadKeys(ct)
+                    .ObserveOn(AnsiConsoleRx.Scheduler)
+                    .Where(key => key.Key is ConsoleKey.Enter or ConsoleKey.Escape)
+                    .FirstAsync(ct);
 
-                while (!ctx.HasFinished() && !ct.IsCancellationRequested)
-                {
-                    await AnsiConsoleRx.Scheduler.Sleep(TimeSpan.FromMilliseconds(16), ct);
-                }
-            },
-            ct: ct);
-    }
+                ViewModel?.App.Exit();
+            }
+            finally
+            {
+                ctx.Complete();
+            }
+        }, ct: ct);
 }
 ```
+
+`ReadKeys` polls in the background. Schedule callbacks that modify a view or
+route on the console scheduler. `Exit()` clears the navigation stack, and the
+route loop ends when navigation becomes empty or its token is canceled. For
+`Spectre.Console.Rx.ReactiveUI.Reactive`, import `ReactiveUI.Reactive` and
+`ReactiveUI.Reactive.Builder` and use the matching System.Reactive operators.
 
 ## API Reference: Spectre.Console.Rx.Json
 
@@ -531,6 +736,7 @@ public sealed class LoginView : ReactiveConsoleView<LoginViewModel>
 
 ### `JsonText`
 
+<!-- example: json -->
 ```csharp
 using Spectre.Console.Rx;
 using Spectre.Console.Rx.Json;
@@ -617,7 +823,9 @@ configuration.
 The default parser, tokenizer, token reader, number syntax node, and syntax
 visitor are implementation details. Applications normally use `JsonText` for
 rendering and provide a custom `IJsonParser` only when they need to replace the
-default parsing behavior.
+default parsing behavior. The public syntax nodes live in
+`Spectre.Console.Rx.Json.Syntax`. Pass a complete JSON document to `JsonText`.
+Rendering malformed JSON throws `InvalidOperationException`.
 
 ## API Reference: Spectre.Console.Rx.Image
 
@@ -627,11 +835,18 @@ package. Dispose each `CanvasImage` when finished to release the native image.
 Magick.NET supplies native binaries for
 [Windows x86, x64, and Arm64, Linux x64 and Arm64, and macOS Arm64](https://www.nuget.org/packages/Magick.NET-Q8-AnyCPU/15.1.2).
 
+<!-- example: image -->
 ```csharp
 using ImageMagick;
 using Spectre.Console.Rx;
 
-using var image = new CanvasImage("logo.png")
+if (args.Length != 1)
+{
+    AnsiConsole.WriteLine("Pass the path to an image.");
+    return;
+}
+
+using var image = new CanvasImage(args[0])
     .MaxWidth(80)
     .BicubicResampler()
     .Mutate(bitmap => bitmap.Grayscale(PixelIntensityMethod.Rec709Luma));
@@ -671,17 +886,25 @@ building blocks. The core package references it.
 `AnsiWriter` writes plain text, styled text, links, cursor movement, alternate
 screen commands, and erase/scroll commands.
 
+<!-- example: ansi -->
 ```csharp
 using Spectre.Console.Rx;
 
 using var writer = new StringWriter();
-var ansi = new AnsiWriter(writer);
+var ansi = new AnsiWriter(writer, new AnsiCapabilities
+{
+    Ansi = true,
+    ColorSystem = ColorSystem.TrueColor
+});
 
 ansi
     .Foreground(Color.Green)
     .Write("ready")
     .ResetStyle()
     .WriteLine();
+
+new AnsiMarkup(ansi).WriteLine("[green]done[/]");
+Console.Write(writer.ToString());
 ```
 
 | Member | Description |
@@ -794,30 +1017,31 @@ ansi
 ## API Reference: Spectre.Console.Rx.Testing
 
 Use `Spectre.Console.Rx.Testing` to test console output without relying on a
-real terminal.
+real terminal. Add it to the TUnit test project, using
+`Spectre.Console.Rx.Testing.Reactive` for the System.Reactive family. Pass a test
+console as an `IAnsiConsole` to the code under test to keep tests independent.
 
+<!-- example: testing -->
 ```csharp
 using Spectre.Console.Rx;
 using Spectre.Console.Rx.Testing;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
+using TUnit.Core;
 
-using var console = new TestConsole()
-    .Width(100)
-    .SupportsAnsi(false)
-    .SupportsUnicode(true);
-
-var original = AnsiConsole.Console;
-AnsiConsole.Console = console;
-
-try
+public sealed class GreetingTests
 {
-    AnsiConsole.MarkupLine("[green]Hello[/]");
-    await Assert.That(console.Output).Contains("Hello");
-}
-finally
-{
-    AnsiConsole.Console = original;
+    [Test]
+    public async Task AcceptsScriptedName()
+    {
+        using var console = new TestConsole().Width(60).Interactive();
+        console.Input.PushTextWithEnter("Ada");
+
+        var name = console.Prompt(new TextPrompt<string>("Your name?"));
+        console.MarkupLineInterpolated($"[green]Hello, {name}[/]");
+
+        await Assert.That(console.Output).Contains("Hello, Ada");
+    }
 }
 ```
 
@@ -833,7 +1057,7 @@ finally
 | `Cursor` | No-op cursor unless ANSI sequence emission is enabled. |
 | `Output` | Complete captured output. |
 | `Lines` | Captured output split into normalized lines. |
-| `EmitAnsiSequences` | When true, writes ANSI sequences. When false, control codes are stripped. |
+| `EmitAnsiSequences` | Keeps ANSI control segments when writing through `Write(IRenderable)`. `WriteAnsi` and `Clear` use the underlying ANSI pipeline directly. |
 | `Clear(bool home)` | Clears the console. |
 | `Write(IRenderable renderable)` | Writes a renderable to the captured output. |
 | `WriteAnsi(Action<AnsiWriter> action)` | Writes ANSI through `AnsiWriter`. |
@@ -861,9 +1085,12 @@ finally
 | `SupportsUnicode(bool enable)` | Enables or disables Unicode capability. |
 | `Interactive()` | Marks the console as interactive. |
 | `Width(int width)` | Sets console width. |
-| `Height(int width)` | Sets console height. |
+| `Height(int)` | Sets console height. |
 | `Size(Size size)` | Sets console width and height. |
 | `EmitAnsiSequences()` | Enables ANSI sequence output and restores the real cursor implementation. |
+| `TrimLines()`, `NormalizeLineEndings()` | Normalize captured text for assertions and snapshots. |
+| `SetColor(Style style, Color color, bool foreground)` | Creates a copy of a style with a new foreground or background. |
+| `And<T>(T value, Action<T> action)` | Runs an action and returns the original value for chaining. |
 
 ### `TestCapabilities`
 
@@ -880,10 +1107,20 @@ finally
 
 ## Source Generator
 
-`Spectre.Console.Rx.SourceGenerator` is used at build time by the core and ANSI
-projects. It generates strongly typed console data from solution inputs, such as
-named colors, emoji, and spinner definitions. Consumers normally do not call it
-directly.
+`Spectre.Console.Rx.SourceGenerator` is a Roslyn analyzer package used to build
+the core and ANSI projects. App projects get its generated members through the
+runtime packages, including named `Color` values, `Emoji.Known`, and
+`Spinner.Known`.
+
+| File included as an `AdditionalFile` in the source build | What it generates |
+| --- | --- |
+| `colors.json` | Named colors, palettes, and the color lookup used by markup |
+| `emoji.json` | Named emoji and the emoji lookup used by markup |
+| `spinners_default.json`, `spinners_sindresorhus.json` | Known spinner definitions |
+
+The [generator reference](docs/api/source-generator.md) lists the compiler
+components and their entry points. Keep the expected filenames and schema when
+editing the data in a source build.
 
 ## Examples
 
@@ -899,7 +1136,8 @@ directly.
 | `UsingSpectreConsole` | Spectre.Console-compatible rendering examples, including JSON output. |
 | `BenchmarkSuite1` | BenchmarkDotNet benchmarks for performance-sensitive console operations. |
 
-Run an example:
+Run a sample project from the repository root. Use the .NET 11 SDK to build the
+solution. Install the .NET 10 and .NET 11 runtimes to run both test targets.
 
 ```bash
 dotnet run --project src/StatusExample/StatusExample.csproj
@@ -920,7 +1158,7 @@ dotnet run --project src/ReactiveUIConsoleExample/ReactiveUIConsoleExample.cspro
 The solution uses TUnit and Microsoft Testing Platform compatible test projects.
 
 ```bash
-dotnet test src/Spectre.Console.Rx.slnx
+dotnet test --solution src/Spectre.Console.Rx.slnx
 ```
 
 The suite starts each example in a separate process, checks its output and exit
@@ -929,7 +1167,7 @@ code, and stops the process tree if it exceeds the test deadline.
 Run a no-build test pass after building:
 
 ```bash
-dotnet test src/Spectre.Console.Rx.slnx --no-build --no-restore
+dotnet test --solution src/Spectre.Console.Rx.slnx --no-build
 ```
 
 Testing packages and helpers:
@@ -943,7 +1181,7 @@ Testing packages and helpers:
 Build the full solution:
 
 ```bash
-dotnet build src/Spectre.Console.Rx.slnx
+dotnet build src/Spectre.Console.Rx.slnx -warnaserror
 ```
 
 Build with minimal output:
