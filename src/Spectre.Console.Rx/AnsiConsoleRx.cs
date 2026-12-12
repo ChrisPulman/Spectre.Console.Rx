@@ -226,7 +226,7 @@ public static class AnsiConsoleRx
         Func<IObserver<TContext>, CancellationToken, Task> run) =>
         Signal.Create<TContext>(observer =>
             {
-                var cancellation = new CancellationDisposable();
+                var cancellation = new CancellingDisposable();
                 var scheduled = Scheduler.Schedule(RxVoid.Default, (_, _) =>
                 {
                     _ = RunObserverAsync(observer, cancellation.Token, run);

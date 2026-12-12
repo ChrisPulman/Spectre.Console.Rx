@@ -15,6 +15,10 @@
     <PackageReference Include="ReactiveUI.Reactive" Condition="'$(SpectreConsoleReactiveVariant)' == 'true'" />
   </ItemGroup>
 
+  <ItemGroup Condition="$(TargetFramework.StartsWith('net4'))">
+    <PackageReference Include="System.Text.Json" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\Spectre.Console.Rx\Spectre.Console.Rx.csproj"
                       Condition="'$(SpectreConsoleReactiveVariant)' != 'true'" />
