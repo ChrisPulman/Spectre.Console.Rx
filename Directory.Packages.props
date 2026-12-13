@@ -29,6 +29,7 @@
     <PackageVersion Include="StyleSharp.Analyzers" Version="$(RoslynAnalyserVersion)" />
     <PackageVersion Include="System.Memory" Version="4.6.3" />
     <PackageVersion Include="System.Runtime.InteropServices.RuntimeInformation" Version="4.3.0" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.1" />
     <PackageVersion Include="System.Text.Json" Version="11.0.1" />
     <PackageVersion Include="TUnit" Version="1.92.1" />

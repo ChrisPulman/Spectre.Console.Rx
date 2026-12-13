@@ -11,7 +11,7 @@
   <ItemGroup>
     <PackageReference Include="TUnit" />
     <None Update="*.verified.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\build\Sign-NuGetPackages.ps1" Link="Sign-NuGetPackages.ps1" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\..\build\release-tools\PackageLayout.cs" Link="ReleaseTools\PackageLayout.cs" />
   </ItemGroup>
 
   <ItemGroup>

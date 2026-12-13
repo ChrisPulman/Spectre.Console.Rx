@@ -1206,8 +1206,10 @@ pack steps, keeping the assembly and package versions aligned. Local builds
 derive a prerelease version from Git history with a `3.0` minimum major/minor
 version. The GitHub release creates the tag after publishing succeeds.
 
-A separate Windows job signs the packaged Spectre DLLs with Authenticode and
-author-signs the NuGet archives with Certum and an RFC 3161 timestamp.
+A file-based .NET tool verifies package identities and assembly layout before signing.
+A separate Windows job uses [SafeSign](https://github.com/glennawatson/SafeSign)
+with Certum to Authenticode-sign the packaged Spectre DLLs before
+author-signing the NuGet archives. Both signatures use RFC 3161 timestamps.
 The signing job verifies both signatures against the configured SHA-256
 certificate fingerprint and checks that the bundled Microsoft
 `System.Text.Json.dll` retains its original bytes.
@@ -1219,7 +1221,7 @@ Configure these secrets in the GitHub `release` environment:
 | `CERTUM_USER_ID` | Certum SimplySign account |
 | `CERTUM_OTP_URI` | TOTP enrollment URI or shared secret for the signing account |
 | `CERTUM_CERT_FINGERPRINT` | SHA-256 fingerprint of the signing certificate registered with NuGet.org |
-| `NUGET_API_KEY` | NuGet.org publishing for the release package IDs |
+| `NUGET_USER` | NuGet.org account configured for OIDC trusted publishing for the release package IDs |
 
 The signing script passes `CERTUM_OTP_URI` unchanged to SafeSign. When the
 URI omits `algorithm` (or is a bare shared secret), SafeSign uses Certum's
