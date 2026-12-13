@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Remove="release-tools/**/*.cs" />
+  </ItemGroup>
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
