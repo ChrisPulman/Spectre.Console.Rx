@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <RoslynAnalyserVersion>5.6.1</RoslynAnalyserVersion>
+    <RoslynAnalyserVersion>5.6.2</RoslynAnalyserVersion>
     <PrimitivesVersion>11.1.0</PrimitivesVersion>
     <ReactiveUIVersion>28.1.0</ReactiveUIVersion>
   </PropertyGroup>
