@@ -137,11 +137,12 @@ internal static class PackageSigning
             }
 
             // SafeSign signs unsigned PE entries before signing the containing archive.
+            // Pass the account explicitly: SafeSign reads a "username" variable before CERTUM_USER_ID,
+            // and on Windows that matches USERNAME, so it would log in as the runner account.
             var output = await RunAsync(safeSign, ["sign", .. packages, "--provider", "certum", "--hash", "SHA256",
-                "--timestamp-url", "http://time.certum.pl"],
+                "--timestamp-url", "http://time.certum.pl", "--provider-option", $"email={credentials.UserId}"],
                 new()
                 {
-                    ["CERTUM_USER_ID"] = credentials.UserId,
                     ["CERTUM_OTP_URI"] = credentials.OtpUri,
                     ["CERTUM_CERT_FINGERPRINT"] = fingerprint,
                 });

@@ -1229,6 +1229,10 @@ URI omits `algorithm` (or is a bare shared secret), SafeSign uses Certum's
 SHA256 TOTP default with 6 digits and a 30-second period. For an enrollment
 using a different algorithm, such as SHA1, specify it explicitly in the URI.
 
+The script passes the account to SafeSign with `--provider-option email=...`.
+SafeSign otherwise reads the Windows `USERNAME` variable before
+`CERTUM_USER_ID` and logs in as the runner account.
+
 If Certum returns HTTP 401 at login, confirm that `CERTUM_USER_ID` and
 `CERTUM_OTP_URI` in this repository's `release` environment belong to the
 same active SimplySign enrollment. Use the algorithm, digit count, and
