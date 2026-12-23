@@ -11,6 +11,7 @@
   <ItemGroup>
     <PackageReference Include="TUnit" />
     <None Update="*.verified.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\..\build\release-tools\CertumCredentials.cs" Link="ReleaseTools\CertumCredentials.cs" />
     <Compile Include="..\..\build\release-tools\PackageLayout.cs" Link="ReleaseTools\PackageLayout.cs" />
   </ItemGroup>
 
