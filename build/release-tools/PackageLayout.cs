@@ -13,10 +13,48 @@ namespace Spectre.Console.Rx.ReleaseTools;
 internal static partial class PackageLayout
 {
     /// <summary>The ID of the analyzer-only package.</summary>
-    private const string GeneratorId = "Spectre.Console.Rx.SourceGenerator";
+    private const string GeneratorId = "Rx.Spectre.Console.SourceGenerator";
 
     /// <summary>The archive folder for source generator assemblies.</summary>
     private const string AnalyzerPath = "analyzers/dotnet/cs/";
+
+    /// <summary>The complete set of package IDs produced by the solution.</summary>
+    private static readonly HashSet<string> ExpectedPackageIds =
+    [
+        "Rx.Spectre.Console",
+        "Rx.Spectre.Console.Ansi",
+        "Rx.Spectre.Console.Image",
+        "Rx.Spectre.Console.Image.Reactive",
+        "Rx.Spectre.Console.Json",
+        "Rx.Spectre.Console.Json.Reactive",
+        "Rx.Spectre.Console.Reactive",
+        "Rx.Spectre.Console.ReactiveUI",
+        "Rx.Spectre.Console.ReactiveUI.Reactive",
+        "Rx.Spectre.Console.SourceGenerator",
+        "Rx.Spectre.Console.Testing",
+        "Rx.Spectre.Console.Testing.Reactive",
+    ];
+
+    /// <summary>Rejects incomplete, duplicate, or unexpected release package sets.</summary>
+    /// <param name="paths">The package archive paths.</param>
+    /// <param name="version">The expected package version.</param>
+    /// <exception cref="InvalidOperationException">The package set is incomplete or contains unexpected or duplicate IDs.</exception>
+    internal static void ValidateSet(IEnumerable<string> paths, string version)
+    {
+        HashSet<string> ids = [];
+        foreach (var path in paths)
+        {
+            if (!ids.Add(ReadPackageId(Path.GetFileName(path), version)))
+            {
+                throw new InvalidOperationException($"Duplicate package filename: {path}.");
+            }
+        }
+
+        if (!ExpectedPackageIds.SetEquals(ids))
+        {
+            throw new InvalidOperationException("The package set must contain exactly the 12 expected Rx.Spectre.Console packages.");
+        }
+    }
 
     /// <summary>Checks package layout and optionally verifies its assembly signatures.</summary>
     /// <param name="path">The package archive.</param>
@@ -65,7 +103,7 @@ internal static partial class PackageLayout
     {
         var suffix = $".{version}.nupkg";
         if (!name.EndsWith(suffix, StringComparison.Ordinal)
-            || !PackageIdPattern().IsMatch(name[..^suffix.Length]))
+            || !ExpectedPackageIds.Contains(name[..^suffix.Length]))
         {
             throw new InvalidOperationException($"Unexpected package filename for version {version}: {name}.");
         }
@@ -96,10 +134,25 @@ internal static partial class PackageLayout
 
         foreach (var dependency in metadata.Descendants(metadata.Name.Namespace + "dependency"))
         {
-            if (string.Equals((string?)dependency.Attribute(nameof(id)), GeneratorId, StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidOperationException($"Unexpected runtime dependency on the source generator in {name}.");
-            }
+            ValidateDependency((string?)dependency.Attribute(nameof(id)), name);
+        }
+    }
+
+    /// <summary>Rejects references to the old package IDs or to the build-time analyzer.</summary>
+    /// <param name="dependencyId">The declared dependency ID.</param>
+    /// <param name="name">The package filename.</param>
+    /// <exception cref="InvalidOperationException">The package has an invalid runtime dependency.</exception>
+    private static void ValidateDependency(string? dependencyId, string name)
+    {
+        if (string.Equals(dependencyId, "Spectre.Console.Rx", StringComparison.OrdinalIgnoreCase)
+            || dependencyId?.StartsWith("Spectre.Console.Rx.", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            throw new InvalidOperationException($"Unexpected legacy package dependency {dependencyId} in {name}.");
+        }
+
+        if (string.Equals(dependencyId, GeneratorId, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException($"Unexpected runtime dependency on the source generator in {name}.");
         }
     }
 
@@ -159,14 +212,9 @@ internal static partial class PackageLayout
     /// <param name="isGenerator">Whether the package contains the source generator.</param>
     /// <returns>Whether the entry is an owned binary.</returns>
     private static bool IsOwnedBinary(ZipArchiveEntry entry, string id, bool isGenerator) =>
-        entry.Name == $"{id}.dll" && (isGenerator
-            ? entry.FullName == $"{AnalyzerPath}{id}.dll"
+        entry.Name == $"Spectre.Console.Rx{id["Rx.Spectre.Console".Length..]}.dll" && (isGenerator
+            ? entry.FullName == $"{AnalyzerPath}Spectre.Console.Rx.SourceGenerator.dll"
             : RuntimePathPattern().IsMatch(entry.FullName));
-
-    /// <summary>Matches supported package IDs.</summary>
-    /// <returns>The package ID pattern.</returns>
-    [GeneratedRegex(@"\ASpectre\.Console\.Rx(?:\.[A-Za-z]+)*\z", RegexOptions.CultureInvariant)]
-    private static partial Regex PackageIdPattern();
 
     /// <summary>Matches runtime assembly paths.</summary>
     /// <returns>The runtime path pattern.</returns>

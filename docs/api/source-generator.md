@@ -1,6 +1,6 @@
 # Source generator API reference
 
-NuGet package `Spectre.Console.Rx.SourceGenerator`
+NuGet package `Rx.Spectre.Console.SourceGenerator`
 
 These Roslyn components run during compilation. See the [generator guide](../../README.md#source-generator) for their inputs and installation.
 

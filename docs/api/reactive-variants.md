@@ -2,7 +2,7 @@
 
 The `.Reactive` packages use the same namespaces as their default counterparts. This page lists type signatures that differ. See the package reference page for shared members.
 
-## `Spectre.Console.Rx.Reactive`
+## `Rx.Spectre.Console.Reactive`
 
 [Shared API](core.md)
 
@@ -27,19 +27,19 @@ public class SpectreConsoleScheduler : ISpectreConsoleScheduler, IThreadAffineSe
 - `public IDisposable Schedule<TState>(TState? state, Func<ISequencer, TState?, IDisposable> action);` is available in the default package.
 - `public IDisposable Schedule<TState>(TState? state, TimeSpan dueTime, Func<ISequencer, TState?, IDisposable> action);` is available in the default package.
 
-## `Spectre.Console.Rx.Json.Reactive`
+## `Rx.Spectre.Console.Json.Reactive`
 
 [Shared API](json.md)
 
 The declared public API matches the default package.
 
-## `Spectre.Console.Rx.Image.Reactive`
+## `Rx.Spectre.Console.Image.Reactive`
 
 [Shared API](image.md)
 
 The declared public API matches the default package.
 
-## `Spectre.Console.Rx.ReactiveUI.Reactive`
+## `Rx.Spectre.Console.ReactiveUI.Reactive`
 
 [Shared API](reactiveui.md)
 
@@ -54,7 +54,7 @@ public static class SpectreConsoleRxReactiveUIBuilderExtensions
 
 - `public static IReactiveUIBuilder WithSpectreConsoleRx(this IReactiveUIBuilder builder, ISequencer? mainThreadScheduler = null, ISequencer? taskPoolScheduler = null, bool registerPlatformServices = true);` is available in the default package.
 
-## `Spectre.Console.Rx.Testing.Reactive`
+## `Rx.Spectre.Console.Testing.Reactive`
 
 [Shared API](testing.md)
 

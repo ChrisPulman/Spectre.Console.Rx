@@ -1,10 +1,10 @@
-# Spectre.Console.Rx
+# Rx.Spectre.Console
 
-![Spectre.Console.Rx logo](https://raw.githubusercontent.com/ChrisPulman/Spectre.Console.Rx/main/Images/readme-logo.png)
+![Rx.Spectre.Console logo](https://raw.githubusercontent.com/ChrisPulman/Rx.Spectre.Console/main/Images/readme-logo.png)
 
 Reactive console applications built on a Spectre.Console-compatible API.
 
-`Spectre.Console.Rx` provides observable-first entry points for live console
+`Rx.Spectre.Console` provides observable-first entry points for live console
 experiences such as status spinners, progress bars, live displays, prompts,
 renderables, ANSI output, JSON rendering, image rendering, ReactiveUI routing,
 and testable console output.
@@ -26,41 +26,50 @@ Choose one family for the entire application, including test projects. Both fami
 expose the same terminal types in the `Spectre.Console.Rx` namespaces. If you use
 both families in one project graph, the compiler can find duplicate types.
 
-![Either ReactiveUI Primitives or System.Reactive powers the same terminal UI for status, live displays, and progress. Optional packages add JSON and image rendering, ReactiveUI routing, and a test console.](https://raw.githubusercontent.com/ChrisPulman/Spectre.Console.Rx/main/Images/infographic.png)
+![Either ReactiveUI Primitives or System.Reactive powers the same terminal UI for status, live displays, and progress. Optional packages add JSON and image rendering, ReactiveUI routing, and a test console.](https://raw.githubusercontent.com/ChrisPulman/Rx.Spectre.Console/main/Images/infographic.png)
 
 | Feature | Primitives package | System.Reactive package |
 | --- | --- | --- |
-| Console, prompts, layouts, widgets, and live operations | `Spectre.Console.Rx` | `Spectre.Console.Rx.Reactive` |
-| Styled JSON rendering | `Spectre.Console.Rx.Json` | `Spectre.Console.Rx.Json.Reactive` |
-| Images backed by Magick.NET | `Spectre.Console.Rx.Image` | `Spectre.Console.Rx.Image.Reactive` |
-| ReactiveUI setup, routing, and views | `Spectre.Console.Rx.ReactiveUI` | `Spectre.Console.Rx.ReactiveUI.Reactive` |
-| Captured output and scripted input for tests | `Spectre.Console.Rx.Testing` | `Spectre.Console.Rx.Testing.Reactive` |
-| Standalone ANSI writer, terminal capabilities, colors, styles, and markup | `Spectre.Console.Rx.Ansi` | Same package |
-| Compiler components for named colors, spinners, and emoji | `Spectre.Console.Rx.SourceGenerator` | Same package |
+| Console, prompts, layouts, widgets, and live operations | `Rx.Spectre.Console` | `Rx.Spectre.Console.Reactive` |
+| Styled JSON rendering | `Rx.Spectre.Console.Json` | `Rx.Spectre.Console.Json.Reactive` |
+| Images backed by Magick.NET | `Rx.Spectre.Console.Image` | `Rx.Spectre.Console.Image.Reactive` |
+| ReactiveUI setup, routing, and views | `Rx.Spectre.Console.ReactiveUI` | `Rx.Spectre.Console.ReactiveUI.Reactive` |
+| Captured output and scripted input for tests | `Rx.Spectre.Console.Testing` | `Rx.Spectre.Console.Testing.Reactive` |
+| Standalone ANSI writer, terminal capabilities, colors, styles, and markup | `Rx.Spectre.Console.Ansi` | Same package |
+| Compiler components for named colors, spinners, and emoji | `Rx.Spectre.Console.SourceGenerator` | Same package |
 
 The runtime packages in this checkout target .NET 10, .NET 11, and .NET Framework
 4.7, 4.7.1, 4.7.2, 4.8, and 4.8.1. The source generator targets `netstandard2.0`
 and runs in the compiler. The core packages bring in the shared ANSI package, and
 the optional packages bring in the core package from their own family.
 
+## Migrating from Spectre.Console.Rx
+
+The NuGet package IDs have moved from `Spectre.Console.Rx` to `Rx.Spectre.Console` because of the reserved NuGet prefix. Replace the old prefix in every direct
+`PackageReference` (and centrally managed `PackageVersion`) in your application
+and test projects. All suffixes are unchanged. The C# namespaces, assembly
+names and public APIs remain unchanged: keep existing `using Spectre.Console.Rx;`
+statements. Do not install both old and new package IDs together; update them
+consistently and restore.
+
 ## Installation
 
 Install a package from your application's project directory. The package commands
 assume the version you need is available in your package sources. This guide
 describes the API produced by this checkout. Published releases may expose
-different APIs or target frameworks. See the [NuGet package listing](https://www.nuget.org/packages?q=Spectre.Console.Rx).
+different APIs or target frameworks. See the [NuGet package listing](https://www.nuget.org/packages?q=Rx.Spectre.Console).
 
 ```bash
-dotnet add package Spectre.Console.Rx
+dotnet add package Rx.Spectre.Console
 ```
 
 Add optional packages only when needed.
 
 ```bash
-dotnet add package Spectre.Console.Rx.Json
-dotnet add package Spectre.Console.Rx.Image
-dotnet add package Spectre.Console.Rx.ReactiveUI
-dotnet add package Spectre.Console.Rx.Testing
+dotnet add package Rx.Spectre.Console.Json
+dotnet add package Rx.Spectre.Console.Image
+dotnet add package Rx.Spectre.Console.ReactiveUI
+dotnet add package Rx.Spectre.Console.Testing
 ```
 
 For applications that already use System.Reactive, install the matching
@@ -68,11 +77,11 @@ For applications that already use System.Reactive, install the matching
 namespaces. Use one family throughout an application's project graph.
 
 ```bash
-dotnet add package Spectre.Console.Rx.Reactive
-dotnet add package Spectre.Console.Rx.Json.Reactive
-dotnet add package Spectre.Console.Rx.Image.Reactive
-dotnet add package Spectre.Console.Rx.ReactiveUI.Reactive
-dotnet add package Spectre.Console.Rx.Testing.Reactive
+dotnet add package Rx.Spectre.Console.Reactive
+dotnet add package Rx.Spectre.Console.Json.Reactive
+dotnet add package Rx.Spectre.Console.Image.Reactive
+dotnet add package Rx.Spectre.Console.ReactiveUI.Reactive
+dotnet add package Rx.Spectre.Console.Testing.Reactive
 ```
 
 The default packages expose Primitives' `ISequencer` and `RxVoid`. The
@@ -82,7 +91,7 @@ frameworks as its default package. Both families use the same ANSI package and
 build-time source generator.
 
 Install the matching testing package in the test project. Keep the release
-version consistent across the `Spectre.Console.Rx` dependencies in your app.
+version consistent across the `Rx.Spectre.Console` dependencies in your app.
 In projects using Central Package Management, put versions in
 `Directory.Packages.props` and add the corresponding `PackageReference` items
 to the consuming projects.
@@ -101,8 +110,8 @@ consumer's project directory, install the matching local version.
 
 ```bash
 dotnet nuget add source "<absolute-path-to-spectre-local-packages>" --name spectre-local
-dotnet add package Spectre.Console.Rx --version 3.0.0-local.1
-dotnet add package Spectre.Console.Rx.Image --version 3.0.0-local.1
+dotnet add package Rx.Spectre.Console --version 3.0.0-local.1
+dotnet add package Rx.Spectre.Console.Image --version 3.0.0-local.1
 ```
 
 Keep your usual sources enabled for third-party dependencies. Choose a fresh
@@ -174,7 +183,7 @@ the same time. The recorder offers `ExportText()`, `ExportHtml()`, and
 | `AnsiConsoleRx.Progress()` | Observable progress for one or more tasks | All started tasks finish, or call `ctx.Complete()` |
 | `task.Spinner(...)` | A spinner while awaiting a task | The task completes, fails, or is canceled |
 
-`Spectre.Console.Rx` is reactive-first:
+`Rx.Spectre.Console` is reactive-first:
 
 - A console operation is represented as an `IObservable<TContext>`.
 - `AnsiConsoleRx.Status(...)`, `AnsiConsoleRx.Live(...)`, and `AnsiConsoleRx.Progress(...)` create observable console contexts.
@@ -215,7 +224,7 @@ await AnsiConsoleRx
 AnsiConsole.MarkupLine("[green]Ready[/]");
 ```
 
-For `Spectre.Console.Rx.Reactive`, use Rx.NET's `Observable` operators and
+For `Rx.Spectre.Console.Reactive`, use Rx.NET's `Observable` operators and
 `System.Reactive.Unit.Default` when a completion-only sequence needs a value.
 
 <!-- example: status-reactive -->
@@ -383,19 +392,19 @@ package or your editor's IntelliSense for your target framework.
 
 | Package | Member reference |
 | --- | --- |
-| `Spectre.Console.Rx` | [Console, reactive operations, scheduler, rendering, widgets, and prompts](docs/api/core.md) |
-| `Spectre.Console.Rx.Ansi` | [ANSI writer, capabilities, styles, colors, and markup](docs/api/ansi.md) |
-| `Spectre.Console.Rx.Json` | [JSON rendering, configuration, parser interface, and syntax nodes](docs/api/json.md) |
-| `Spectre.Console.Rx.Image` | [Image rendering, scaling, resampling, and mutation](docs/api/image.md) |
-| `Spectre.Console.Rx.ReactiveUI` | [Builder, routed app view model, and console view](docs/api/reactiveui.md) |
-| `Spectre.Console.Rx.Testing` | [Test console, test input, capabilities, and helpers](docs/api/testing.md) |
-| `Spectre.Console.Rx.SourceGenerator` | [Compiler components](docs/api/source-generator.md) |
+| `Rx.Spectre.Console` | [Console, reactive operations, scheduler, rendering, widgets, and prompts](docs/api/core.md) |
+| `Rx.Spectre.Console.Ansi` | [ANSI writer, capabilities, styles, colors, and markup](docs/api/ansi.md) |
+| `Rx.Spectre.Console.Json` | [JSON rendering, configuration, parser interface, and syntax nodes](docs/api/json.md) |
+| `Rx.Spectre.Console.Image` | [Image rendering, scaling, resampling, and mutation](docs/api/image.md) |
+| `Rx.Spectre.Console.ReactiveUI` | [Builder, routed app view model, and console view](docs/api/reactiveui.md) |
+| `Rx.Spectre.Console.Testing` | [Test console, test input, capabilities, and helpers](docs/api/testing.md) |
+| `Rx.Spectre.Console.SourceGenerator` | [Compiler components](docs/api/source-generator.md) |
 | All five `.Reactive` packages | [System.Reactive signature differences and shared API links](docs/api/reactive-variants.md) |
 
-From a NuGet package page, open the [repository API index](https://github.com/ChrisPulman/Spectre.Console.Rx/tree/main/docs/api)
+From a NuGet package page, open the [repository API index](https://github.com/ChrisPulman/Rx.Spectre.Console/tree/main/docs/api)
 to browse the reference files.
 
-## API Reference: Spectre.Console.Rx
+## API Reference: Rx.Spectre.Console
 
 ### `AnsiConsoleRx`
 
@@ -422,7 +431,7 @@ to browse the reference files.
 
 `ISpectreConsoleScheduler` implements the Primitives `ISequencer` contract.
 It implements the System.Reactive `IScheduler` contract in
-`Spectre.Console.Rx.Reactive`. Both variants schedule work on a dedicated
+`Rx.Spectre.Console.Reactive`. Both variants schedule work on a dedicated
 console thread.
 
 | Member | Description |
@@ -611,9 +620,9 @@ your custom input can answer prompts with redirected standard input.
 
 The reactive wrappers expose these same contexts through observables.
 
-## API Reference: Spectre.Console.Rx.ReactiveUI
+## API Reference: Rx.Spectre.Console.ReactiveUI
 
-`Spectre.Console.Rx.ReactiveUI` configures ReactiveUI to use the console
+`Rx.Spectre.Console.ReactiveUI` configures ReactiveUI to use the console
 scheduler and provides base types for routable console applications.
 
 ### `WithSpectreConsoleRx`
@@ -729,12 +738,12 @@ sealed class MenuView : ReactiveConsoleView<MenuViewModel>
 `ReadKeys` polls in the background. Schedule callbacks that modify a view or
 route on the console scheduler. `Exit()` clears the navigation stack, and the
 route loop ends when navigation becomes empty or its token is canceled. For
-`Spectre.Console.Rx.ReactiveUI.Reactive`, import `ReactiveUI.Reactive` and
+`Rx.Spectre.Console.ReactiveUI.Reactive`, import `ReactiveUI.Reactive` and
 `ReactiveUI.Reactive.Builder` and use the matching System.Reactive operators.
 
-## API Reference: Spectre.Console.Rx.Json
+## API Reference: Rx.Spectre.Console.Json
 
-`Spectre.Console.Rx.Json` renders JSON using the core renderable pipeline.
+`Rx.Spectre.Console.Json` renders JSON using the core renderable pipeline.
 
 ### `JsonText`
 
@@ -829,9 +838,9 @@ default parsing behavior. The public syntax nodes live in
 `Spectre.Console.Rx.Json.Syntax`. Pass a complete JSON document to `JsonText`.
 Rendering malformed JSON throws `InvalidOperationException`.
 
-## API Reference: Spectre.Console.Rx.Image
+## API Reference: Rx.Spectre.Console.Image
 
-`Spectre.Console.Rx.Image` renders images through the same renderable pipeline as
+`Rx.Spectre.Console.Image` renders images through the same renderable pipeline as
 tables, panels, and canvas output. It replaces the `Spectre.Console.Rx.ImageSharp`
 package. Dispose each `CanvasImage` when finished to release the native image.
 Magick.NET supplies native binaries for
@@ -878,9 +887,9 @@ AnsiConsole.Write(image);
 | `BilinearResampler()` | Uses `FilterType.Triangle`. |
 | `NearestNeighborResampler()` | Uses `FilterType.Point`. |
 
-## API Reference: Spectre.Console.Rx.Ansi
+## API Reference: Rx.Spectre.Console.Ansi
 
-`Spectre.Console.Rx.Ansi` contains low-level ANSI, style, color, and markup
+`Rx.Spectre.Console.Ansi` contains low-level ANSI, style, color, and markup
 building blocks. The core package references it.
 
 ### `AnsiWriter`
@@ -1016,11 +1025,11 @@ Console.Write(writer.ToString());
 | `EscapeMarkup(this string? text)` | Escapes markup syntax. |
 | `RemoveMarkup(this string? text)` | Removes markup syntax. |
 
-## API Reference: Spectre.Console.Rx.Testing
+## API Reference: Rx.Spectre.Console.Testing
 
-Use `Spectre.Console.Rx.Testing` to test console output without relying on a
+Use `Rx.Spectre.Console.Testing` to test console output without relying on a
 real terminal. Add it to the TUnit test project, using
-`Spectre.Console.Rx.Testing.Reactive` for the System.Reactive family. Pass a test
+`Rx.Spectre.Console.Testing.Reactive` for the System.Reactive family. Pass a test
 console as an `IAnsiConsole` to the code under test to keep tests independent.
 
 <!-- example: testing -->
@@ -1109,7 +1118,7 @@ public sealed class GreetingTests
 
 ## Source Generator
 
-`Spectre.Console.Rx.SourceGenerator` is a Roslyn analyzer package used to build
+`Rx.Spectre.Console.SourceGenerator` is a Roslyn analyzer package used to build
 the core and ANSI projects. App projects get its generated members through the
 runtime packages, including named `Color` values, `Emoji.Known`, and
 `Spinner.Known`.
@@ -1176,7 +1185,7 @@ Testing packages and helpers:
 
 - `TUnit` drives the test framework.
 - TUnit assertions compare rendered output with the checked-in text snapshots.
-- `Spectre.Console.Rx.Testing` captures console output and queues fake input.
+- `Rx.Spectre.Console.Testing` captures console output and queues fake input.
 
 ## Build
 
@@ -1245,7 +1254,17 @@ Authenticode and author-signs the NuGet packages, then checks both signature
 layers and uploads the `signed-nuget` artifact. The NuGet publish and
 GitHub release jobs are skipped.
 
-Only the verified artifact goes to NuGet.org and the GitHub release. Release
+Only the verified artifact goes to NuGet.org and the GitHub release.
+The release gate expects all 12 new package IDs. NuGet push conflicts are
+treated as failures rather than silently skipping packages.
+
+Before publishing the renamed packages, verify the NuGet.org trusted publishing
+policy points at `ChrisPulman/Rx.Spectre.Console`, `BuildDeploy.yml` and the
+`release` environment, with permission to create new package IDs. After all
+new packages are publicly downloadable and a clean consumer restore succeeds,
+deprecate each owned legacy `Spectre.Console.Rx*` package on NuGet.org using
+the matching `Rx.Spectre.Console*` alternative. Keep existing versions
+available for restores. Release
 packages carry embedded debug symbols in their assemblies. Local
 `dotnet pack` remains available for creating unsigned packages for development.
 

@@ -12,10 +12,10 @@ namespace Tests;
 public sealed class PackageLayoutTests
 {
     /// <summary>The main runtime package ID.</summary>
-    private const string RuntimeId = "Spectre.Console.Rx";
+    private const string RuntimeId = "Rx.Spectre.Console";
 
     /// <summary>The source generator package ID.</summary>
-    private const string GeneratorId = "Spectre.Console.Rx.SourceGenerator";
+    private const string GeneratorId = "Rx.Spectre.Console.SourceGenerator";
 
     /// <summary>The version of the test packages.</summary>
     private const string ReleaseVersion = "3.0.0";
@@ -65,7 +65,8 @@ public sealed class PackageLayoutTests
     [Test]
     [Arguments(RuntimeId, "2.0.7", RuntimeFolder, "", "NuGet identity does not match")]
     [Arguments(RuntimeId, ReleaseVersion, AnalyzerFolder, "", "Unexpected binary")]
-    [Arguments(RuntimeId, ReleaseVersion, RuntimeFolder, """<dependency id="Spectre.Console.Rx.SourceGenerator" version="3.0.0" />""", "Unexpected runtime dependency")]
+    [Arguments(RuntimeId, ReleaseVersion, RuntimeFolder, """<dependency id="Rx.Spectre.Console.SourceGenerator" version="3.0.0" />""", "Unexpected runtime dependency")]
+    [Arguments(RuntimeId, ReleaseVersion, RuntimeFolder, """<dependency id="Spectre.Console.Rx.Ansi" version="3.0.0" />""", "Unexpected legacy package dependency")]
     [Arguments(GeneratorId, ReleaseVersion, AnalyzerFolder, "", "Required assemblies are missing")]
     public async Task InspectAsync_RejectsInvalidReleaseLayout(string id, string manifestVersion, string folder, string dependency, string errorMessage)
     {
@@ -108,7 +109,7 @@ public sealed class PackageLayoutTests
                 """);
         }
 
-        _ = archive.CreateEntry($"{folder}/{id}.dll");
+        _ = archive.CreateEntry($"{folder}/Spectre.Console.Rx{id["Rx.Spectre.Console".Length..]}.dll");
         if (includeDependency)
         {
             _ = archive.CreateEntry($"{AnalyzerFolder}/System.Text.Json.dll");

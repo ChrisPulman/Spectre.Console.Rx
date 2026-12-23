@@ -18,8 +18,8 @@
     <PackageTags>spectre;console;rx;reactive;extensions;observable;LINQ;net</PackageTags>
     <EnableNETAnalyzers>True</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
-    <PackageProjectUrl>https://github.com/ChrisPulman/Spectre.Console.Rx</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/ChrisPulman/Spectre.Console.Rx</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/ChrisPulman/Rx.Spectre.Console</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/ChrisPulman/Rx.Spectre.Console</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <!--https://devblogs.microsoft.com/dotnet/producing-packages-with-source-link/-->
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

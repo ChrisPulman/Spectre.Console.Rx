@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageId>Rx.Spectre.Console.Image.Reactive</PackageId>
+  </PropertyGroup>
+  <PropertyGroup>
     <SpectreConsoleReactiveVariant>true</SpectreConsoleReactiveVariant>
     <IsPackable>true</IsPackable>
   </PropertyGroup>

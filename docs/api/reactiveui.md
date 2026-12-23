@@ -1,6 +1,6 @@
 # ReactiveUI API reference
 
-NuGet package `Spectre.Console.Rx.ReactiveUI`
+NuGet package `Rx.Spectre.Console.ReactiveUI`
 
 These declaration excerpts list public types with their public and protected members. Inherited members appear on the declaring type. The reference uses the .NET 11 package assets.
 
