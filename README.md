@@ -1223,10 +1223,11 @@ Configure these secrets in the GitHub `release` environment:
 | `CERTUM_CERT_FINGERPRINT` | SHA-256 fingerprint of the signing certificate registered with NuGet.org |
 | `NUGET_USER` | NuGet.org account configured for OIDC trusted publishing for the release package IDs |
 
-The signing script passes `CERTUM_OTP_URI` unchanged to SafeSign. When the
+The signing script removes surrounding whitespace from `CERTUM_USER_ID` and
+`CERTUM_OTP_URI`, and logs the TOTP settings without their values. When the
 URI omits `algorithm` (or is a bare shared secret), SafeSign uses Certum's
 SHA256 TOTP default with 6 digits and a 30-second period. For an enrollment
-using a different algorithm, specify it explicitly in the URI.
+using a different algorithm, such as SHA1, specify it explicitly in the URI.
 
 If Certum returns HTTP 401 at login, confirm that `CERTUM_USER_ID` and
 `CERTUM_OTP_URI` in this repository's `release` environment belong to the

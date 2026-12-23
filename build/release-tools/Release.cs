@@ -1,5 +1,6 @@
 #!/usr/bin/env dotnet
 #:package System.Security.Cryptography.Pkcs
+#:include CertumCredentials.cs
 #:include PackageLayout.cs
 
 using System.Buffers.Binary;
@@ -107,8 +108,7 @@ internal static class PackageSigning
 {
     internal static async Task SignAsync(string directory, string version, string safeSign)
     {
-        _ = RequireVariable("CERTUM_USER_ID");
-        _ = RequireVariable("CERTUM_OTP_URI");
+        var credentials = CertumCredentials.Parse(RequireVariable("CERTUM_USER_ID"), RequireVariable("CERTUM_OTP_URI"));
         var fingerprint = string.Concat(RequireVariable("CERTUM_CERT_FINGERPRINT")
             .Where(character => !char.IsWhiteSpace(character) && character != ':')).ToUpperInvariant();
         if (fingerprint.Length != 64 || !fingerprint.All(Uri.IsHexDigit))
@@ -119,8 +119,11 @@ internal static class PackageSigning
         if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
         {
             Console.WriteLine($"::add-mask::{fingerprint}");
+            Console.WriteLine($"::add-mask::{credentials.UserId}");
+            Console.WriteLine($"::add-mask::{credentials.OtpUri}");
         }
 
+        Console.WriteLine(credentials.Summary);
         var packages = FindPackages(directory);
         var signTool = FindSignTool();
         var scratch = Directory.CreateTempSubdirectory("spectre-sign-");
@@ -135,7 +138,13 @@ internal static class PackageSigning
 
             // SafeSign signs unsigned PE entries before signing the containing archive.
             var output = await RunAsync(safeSign, ["sign", .. packages, "--provider", "certum", "--hash", "SHA256",
-                "--timestamp-url", "http://time.certum.pl"], fingerprint);
+                "--timestamp-url", "http://time.certum.pl"],
+                new()
+                {
+                    ["CERTUM_USER_ID"] = credentials.UserId,
+                    ["CERTUM_OTP_URI"] = credentials.OtpUri,
+                    ["CERTUM_CERT_FINGERPRINT"] = fingerprint,
+                });
             Console.Write(output);
 
             foreach (var package in packages)
@@ -239,7 +248,7 @@ internal static class ReleaseProcess
         return packages.Length > 0 ? packages : throw new InvalidOperationException($"No NuGet packages found in {directory}.");
     }
 
-    internal static async Task<string> RunAsync(string executable, string[] arguments, string? signer = null)
+    internal static async Task<string> RunAsync(string executable, string[] arguments, Dictionary<string, string>? environment = null)
     {
         var info = new ProcessStartInfo(executable)
         {
@@ -252,9 +261,9 @@ internal static class ReleaseProcess
             info.ArgumentList.Add(argument);
         }
 
-        if (signer is not null)
+        foreach (var (name, value) in environment ?? [])
         {
-            info.Environment["CERTUM_CERT_FINGERPRINT"] = signer;
+            info.Environment[name] = value;
         }
 
         using var process = Process.Start(info) ?? throw new InvalidOperationException($"Could not start {executable}.");
