@@ -21,7 +21,7 @@ try
             Console.WriteLine(await ReleaseVersion.ResolveAsync(bump, channel, floor));
             break;
         case ["verify-layout", var directory, var version]:
-            var packages = FindPackages(directory);
+            var packages = FindPackages(directory, version);
             foreach (var package in packages)
             {
                 await PackageLayout.InspectAsync(package, version);
@@ -124,7 +124,7 @@ internal static class PackageSigning
         }
 
         Console.WriteLine(credentials.Summary);
-        var packages = FindPackages(directory);
+        var packages = FindPackages(directory, version);
         var signTool = FindSignTool();
         var scratch = Directory.CreateTempSubdirectory("spectre-sign-");
         try
@@ -243,10 +243,11 @@ internal static class PackageSigning
 
 internal static class ReleaseProcess
 {
-    internal static string[] FindPackages(string directory)
+    internal static string[] FindPackages(string directory, string version)
     {
         var packages = Directory.GetFiles(Path.GetFullPath(directory), "*.nupkg").Order(StringComparer.Ordinal).ToArray();
-        return packages.Length > 0 ? packages : throw new InvalidOperationException($"No NuGet packages found in {directory}.");
+        PackageLayout.ValidateSet(packages, version);
+        return packages;
     }
 
     internal static async Task<string> RunAsync(string executable, string[] arguments, Dictionary<string, string>? environment = null)

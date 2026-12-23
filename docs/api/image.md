@@ -1,6 +1,6 @@
 # Image API reference
 
-NuGet package `Spectre.Console.Rx.Image`
+NuGet package `Rx.Spectre.Console.Image`
 
 These declaration excerpts list public types with their public and protected members. Inherited members appear on the declaring type. The reference uses the .NET 11 package assets.
 

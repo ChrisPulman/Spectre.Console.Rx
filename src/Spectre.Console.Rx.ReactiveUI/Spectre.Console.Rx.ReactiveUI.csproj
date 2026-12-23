@@ -1,3 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Rx.Spectre.Console.ReactiveUI</PackageId>
+  </PropertyGroup>
   <Import Project="Spectre.Console.Rx.ReactiveUI.props" />
 </Project>
